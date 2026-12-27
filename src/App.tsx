@@ -73,6 +73,7 @@ import { OrderFormModal } from './components/OrderFormModal';
 import { ImportPreviewModal } from './components/ImportPreviewModal';
 import { ImportSummaryModal } from './components/ImportSummaryModal';
 import { ResetDataModal } from './components/ResetDataModal';
+import { ProcurementChatWidget } from './components/ProcurementChatWidget';
 
 interface ToastState {
   message: string;
@@ -848,7 +849,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 left-5 z-50 flex max-w-md items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg transition-all ${
+          className={`fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg transition-all ${
             toast.tone === 'error'
               ? 'border-rose-200 bg-rose-50 text-rose-900'
               : 'border-slate-800 bg-slate-900 text-white'
@@ -871,6 +872,15 @@ export default function App() {
         </div>
       )}
       </div>
+
+      {/* Floating AI Local Procurement Assistant (hidden on print) */}
+      <ProcurementChatWidget
+        orders={orders}
+        vendors={vendors}
+        kpis={kpis}
+        vendorKPIs={vendorKPIs}
+        userKey={uid ?? ''}
+      />
 
       {/* Dedicated A4 Landscape Print-to-PDF View */}
       {activeTab === 'monthly' ? (
