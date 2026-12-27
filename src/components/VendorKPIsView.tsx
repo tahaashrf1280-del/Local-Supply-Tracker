@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpLeft, MessageCircle } from 'lucide-react';
+import { ArrowUpLeft, MessageCircle, FileSpreadsheet, Printer } from 'lucide-react';
 import { VendorContact, VendorKPI } from '../types/supply';
 import { cleanPhoneForWhatsApp } from '../utils/supplyMetrics';
 import { findMatchingVendor } from '../utils/vendorMatching';
@@ -8,12 +8,16 @@ interface VendorKPIsViewProps {
   vendorKPIs: VendorKPI[];
   directory: VendorContact[];
   onInspectVendorOrders: (vendorName: string) => void;
+  onExportPDF: () => void;
+  onExportExcel: () => void;
 }
 
 export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
   vendorKPIs,
   directory,
   onInspectVendorOrders,
+  onExportPDF,
+  onExportExcel,
 }) => {
   const totalVendors = vendorKPIs.length;
   const highPerformers = vendorKPIs.filter((v) => v.otifPercent >= 85).length;
@@ -60,11 +64,33 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
         aria-label="جدول تحليل أداء الموردين"
         className="overflow-hidden rounded-xl border border-slate-200 bg-white"
       >
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h2 className="text-base font-bold text-slate-900">تقييم أداء الموردين (OTIF)</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            يُرتب الجدول تلقائياً لعرض الموردين ذوي التأخيرات أو مشاكل الجودة في الأعلى لسرعة المتابعة.
-          </p>
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">تقييم أداء الموردين (OTIF)</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              يُرتب الجدول تلقائياً لعرض الموردين ذوي التأخيرات أو مشاكل الجودة في الأعلى لسرعة المتابعة.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onExportExcel}
+              disabled={vendorKPIs.length === 0}
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+              <span>تصدير Excel</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExportPDF}
+              disabled={vendorKPIs.length === 0}
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span>تصدير تحليل PDF</span>
+            </button>
+          </div>
         </div>
 
         {vendorKPIs.length === 0 ? (

@@ -36,6 +36,7 @@ import {
   downloadVendorTemplateExcel,
   exportMonthlyReportToExcel,
   exportOrdersToExcel,
+  exportVendorKPIsToExcel,
   parseSAPExcelFile,
   parseVendorDirectoryFile,
 } from './utils/excel';
@@ -63,6 +64,7 @@ import { TopBar } from './components/TopBar';
 import { KpiStrip } from './components/KpiStrip';
 import { TrackingTable } from './components/TrackingTable';
 import { VendorKPIsView } from './components/VendorKPIsView';
+import { VendorKPIsPrintReport } from './components/VendorKPIsPrintReport';
 import { VendorDirectoryView } from './components/VendorDirectoryView';
 import { MonthlyReportView, MonthlyViewMode } from './components/MonthlyReportView';
 import { MonthlyPrintReport } from './components/MonthlyPrintReport';
@@ -709,6 +711,11 @@ export default function App() {
               vendorKPIs={vendorKPIs}
               directory={vendors}
               onInspectVendorOrders={handleInspectVendorOrders}
+              onExportPDF={handleExportPDF}
+              onExportExcel={() => {
+                exportVendorKPIsToExcel(vendorKPIs, vendors);
+                showToast('تم تصدير تقرير تحليل أداء الموردين إلى ملف Excel.');
+              }}
             />
           ) : activeTab === 'monthly' ? (
             <MonthlyReportView
@@ -874,6 +881,13 @@ export default function App() {
           kpis={monthlyKPIs}
           viewMode={monthlyViewMode}
           filterLabel={monthlyFilterLabel}
+          userEmail={user.email ?? ''}
+          reportDate={todayFormatted}
+        />
+      ) : activeTab === 'vendors' ? (
+        <VendorKPIsPrintReport
+          vendorKPIs={vendorKPIs}
+          directory={vendors}
           userEmail={user.email ?? ''}
           reportDate={todayFormatted}
         />

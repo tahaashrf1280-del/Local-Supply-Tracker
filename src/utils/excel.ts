@@ -8,9 +8,11 @@ import {
   ProductionLine,
   PurchaseOrder,
   VendorContact,
+  VendorKPI,
 } from '../types/supply';
 import { createSampleOrders } from '../data/sampleOrders';
 import { buildVendorDocKey } from '../services/vendorsService';
+import { findMatchingVendor } from './vendorMatching';
 import {
   MonthlyKPIs,
   MonthlyVendorSummary,
@@ -903,4 +905,80 @@ export function exportMonthlyReportToExcel(
 
   XLSX.writeFile(workbook, `Monthly_PO_Report_${yearMonth}.xlsx`);
 }
+
+export function exportVendorKPIsToExcel(
+  vendorKPIs: VendorKPI[],
+  directory: VendorContact[]
+): void {
+  const rows = vendorKPIs.map((v) => {
+    const matched = findMatchingVendor(v.vendorName, directory);
+    const resolvedPhone = v.vendorPhone || matched?.whatsappPhone || '';
+    const qtyRate =
+      v.totalOrderedQty > 0
+        ? Math.min(100, Math.round((v.totalDeliveredQty / v.totalOrderedQty) * 100))
+        : 0;
+    const rating =
+      v.otifPercent >= 85
+        ? 'ملتزم'
+        : v.otifPercent >= 65
+        ? 'يحتاج متابعة'
+        : 'حرج';
+
+    return {
+      'اسم المورد': v.vendorName,
+      'رقم الهاتف': resolvedPhone,
+      'إجمالي الأوامر': v.totalPOs,
+      'أوامر مفتوحة': v.openPOs,
+      'في الموعد / مكتمل': v.onTimePOs,
+      متأخر: v.delayedPOs,
+      'مرفوض / مشاكل جودة': v.qcIssuesCount,
+      'الكمية المطلوبة': v.totalOrderedQty,
+      'الكمية الموردة': v.totalDeliveredQty,
+      'معدل التسليم %': qtyRate,
+      'مؤشر OTIF %': v.otifPercent,
+      الحالة: rating,
+    };
+  });
+
+  const headers = [
+    'اسم المورد',
+    'رقم الهاتف',
+    'إجمالي الأوامر',
+    'أوامر مفتوحة',
+    'في الموعد / مكتمل',
+    'متأخر',
+    'مرفوض / مشاكل جودة',
+    'الكمية المطلوبة',
+    'الكمية الموردة',
+    'معدل التسليم %',
+    'مؤشر OTIF %',
+    'الحالة',
+  ];
+
+  const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
+  worksheet['!cols'] = [
+    { wch: 34 },
+    { wch: 16 },
+    { wch: 14 },
+    { wch: 13 },
+    { wch: 18 },
+    { wch: 10 },
+    { wch: 20 },
+    { wch: 15 },
+    { wch: 15 },
+    { wch: 15 },
+    { wch: 13 },
+    { wch: 14 },
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Vendor_OTIF_Analysis');
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  XLSX.writeFile(workbook, `تقرير_تحليل_الموردين_${y}-${m}-${d}.xlsx`);
+}
+
 
