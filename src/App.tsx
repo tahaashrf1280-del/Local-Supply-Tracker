@@ -818,7 +818,7 @@ export default function App() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               هل أنت متأكد من حذف أمر الشراء رقم{' '}
-              <span className="font-mono font-bold text-slate-900">
+              <span className="font-bold text-slate-900 tabular-nums">
                 {orderToDelete.poNumber}
               </span>{' '}
               الخاص بالمورد «{orderToDelete.vendorName}»؟ لا يمكن التراجع عن هذا الإجراء.

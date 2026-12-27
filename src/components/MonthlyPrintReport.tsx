@@ -53,12 +53,12 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
             نطاق العرض: <strong className="text-slate-900">{filterLabel}</strong>
             <span className="mx-2 text-slate-300">|</span>
             عدد الأوامر الفريدة:{' '}
-            <strong className="font-mono tabular-nums text-slate-900">
+            <strong className="tabular-nums text-slate-900">
               {kpis.uniquePOCount}
             </strong>
             <span className="mx-2 text-slate-300">|</span>
             إجمالي البنود:{' '}
-            <strong className="font-mono tabular-nums text-slate-900">
+            <strong className="tabular-nums text-slate-900">
               {kpis.totalLines}
             </strong>
           </p>
@@ -82,7 +82,7 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-slate-600">
             عدد أوامر الشراء (Unique POs)
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
             {kpis.uniquePOCount}
           </div>
           <div className="text-[9px] text-slate-500">
@@ -94,7 +94,7 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-emerald-900">
             إجمالي قيمة الأوامر بالجنيه
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-emerald-800 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-emerald-800 tabular-nums">
             {formatMoney(kpis.totalValueEGP)} ج.م
           </div>
           {kpis.otherCurrencies.length > 0 && (
@@ -111,7 +111,7 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-slate-600">
             متوسط قيمة الأمر
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
             {formatMoney(kpis.averagePOValueEGP)} ج.م
           </div>
         </div>
@@ -120,7 +120,7 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-sky-900">
             نسبة ما تم توريده / إغلاقه
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-sky-800 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-sky-800 tabular-nums">
             {kpis.deliveredQtyPercent}%
           </div>
           <div className="text-[9px] text-sky-800">
@@ -165,11 +165,11 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
               const closed = isOrderClosed(order);
               return (
                 <tr key={order.id} className="bg-white">
-                  <td className="border border-slate-300 px-2 py-1.5 font-mono font-semibold tabular-nums whitespace-nowrap">
+                  <td className="border border-slate-300 px-2 py-1.5 font-semibold tabular-nums whitespace-nowrap">
                     {order.poNumber}
                     {order.itemNumber ? ` / ${order.itemNumber}` : ''}
                   </td>
-                  <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">
+                  <td className="border border-slate-300 px-2 py-1.5 tabular-nums whitespace-nowrap">
                     {docDate}
                   </td>
                   <td className="border border-slate-300 px-2 py-1.5 font-semibold">
@@ -178,17 +178,17 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
                   <td className="border border-slate-300 px-2 py-1.5 whitespace-nowrap">
                     {order.productionLine}
                   </td>
-                  <td className="border border-slate-300 px-2 py-1.5 font-mono whitespace-nowrap">
+                  <td className="border border-slate-300 px-2 py-1.5 whitespace-nowrap tabular-nums">
                     {order.materialCode}
                   </td>
                   <td className="border border-slate-300 px-2 py-1.5">
                     {order.materialDesc}
                   </td>
-                  <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">
+                  <td className="border border-slate-300 px-2 py-1.5 tabular-nums whitespace-nowrap">
                     {order.deliveredQty.toLocaleString('en-US')} /{' '}
                     {order.orderedQty.toLocaleString('en-US')}
                   </td>
-                  <td className="border border-slate-300 px-2 py-1.5 font-mono font-semibold tabular-nums whitespace-nowrap">
+                  <td className="border border-slate-300 px-2 py-1.5 font-semibold tabular-nums whitespace-nowrap">
                     {val !== null
                       ? `${formatMoney(val)} ${curr === 'EGP' ? 'ج.م' : curr}`
                       : '—'}
@@ -209,11 +209,11 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
               <td colSpan={6} className="border border-slate-300 px-2 py-1.5">
                 الإجمالي ({kpis.uniquePOCount} أمر شراء · {kpis.totalLines} بند)
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">
+              <td className="border border-slate-300 px-2 py-1.5 tabular-nums whitespace-nowrap">
                 {kpis.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                 {kpis.totalOrderedQty.toLocaleString('en-US')} ({kpis.deliveredQtyPercent}%)
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono text-emerald-800 tabular-nums whitespace-nowrap">
+              <td className="border border-slate-300 px-2 py-1.5 text-emerald-800 tabular-nums whitespace-nowrap">
                 {formatMoney(kpis.totalValueEGP)} ج.م
               </td>
               <td className="border border-slate-300 px-2 py-1.5 whitespace-nowrap">
@@ -253,23 +253,23 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
                 <td className="border border-slate-300 px-2 py-1.5 font-semibold">
                   {v.vendorName}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                   {v.uniquePOCount}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                   {v.linesCount}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">
+                <td className="border border-slate-300 px-2 py-1.5 tabular-nums whitespace-nowrap">
                   {v.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                   {v.totalOrderedQty.toLocaleString('en-US')}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                   {v.deliveryPercent}%
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                   {v.closedLinesCount} / {v.linesCount}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono font-semibold text-emerald-800 tabular-nums whitespace-nowrap">
+                <td className="border border-slate-300 px-2 py-1.5 font-semibold text-emerald-800 tabular-nums whitespace-nowrap">
                   {formatMoney(v.totalValueEGP)} ج.م
                 </td>
               </tr>
@@ -280,23 +280,23 @@ export const MonthlyPrintReport: React.FC<MonthlyPrintReportProps> = ({
               <td className="border border-slate-300 px-2 py-1.5">
                 الإجمالي ({vendorSummaries.length} مورد)
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+              <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                 {kpis.uniquePOCount}
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+              <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                 {kpis.totalLines}
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">
+              <td className="border border-slate-300 px-2 py-1.5 tabular-nums whitespace-nowrap">
                 {kpis.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                 {kpis.totalOrderedQty.toLocaleString('en-US')}
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+              <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                 {kpis.deliveredQtyPercent}%
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums">
+              <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
                 {kpis.closedLinesCount} / {kpis.totalLines}
               </td>
-              <td className="border border-slate-300 px-2 py-1.5 font-mono text-emerald-800 tabular-nums whitespace-nowrap">
+              <td className="border border-slate-300 px-2 py-1.5 text-emerald-800 tabular-nums whitespace-nowrap">
                 {formatMoney(kpis.totalValueEGP)} ج.م
               </td>
             </tr>

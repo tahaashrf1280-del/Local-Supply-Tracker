@@ -89,7 +89,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           />
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+          <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
             {kpis.openPOs}
           </span>
           <span className="text-xs font-medium text-slate-500 tabular-nums">
@@ -122,7 +122,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           />
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="font-mono text-2xl font-bold tracking-tight text-rose-700 tabular-nums sm:text-3xl">
+          <span className="text-2xl font-bold tracking-tight text-rose-700 tabular-nums sm:text-3xl">
             {kpis.overdueCount}
           </span>
           <span className="text-xs font-medium text-rose-700/80">
@@ -155,7 +155,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           />
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="font-mono text-2xl font-bold tracking-tight text-amber-800 tabular-nums sm:text-3xl">
+          <span className="text-2xl font-bold tracking-tight text-amber-800 tabular-nums sm:text-3xl">
             {kpis.dueSoonCount}
           </span>
           <span className="text-xs text-amber-800/80">
@@ -190,7 +190,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           />
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+          <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
             {kpis.underQCCount}
           </span>
           {kpis.rejectedCount > 0 ? (
@@ -208,7 +208,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
                   : 'border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100'
               }`}
             >
-              مرفوض: <span className="font-mono tabular-nums">{kpis.rejectedCount}</span>
+              مرفوض: <span className="tabular-nums">{kpis.rejectedCount}</span>
             </button>
           ) : (
             <span className="text-xs text-slate-500">
@@ -233,7 +233,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         <div className="mt-3">
           <div className="flex items-baseline justify-between gap-2">
             <span
-              className={`font-mono text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${otifTone.text}`}
+              className={`text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${otifTone.text}`}
             >
               {kpis.overallOTIF}%
             </span>

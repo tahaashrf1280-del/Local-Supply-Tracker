@@ -58,7 +58,7 @@ export const VendorKPIsPrintReport: React.FC<VendorKPIsPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-slate-600">
             عدد الموردين المسجلين
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
             {totalVendors}
           </div>
         </div>
@@ -67,7 +67,7 @@ export const VendorKPIsPrintReport: React.FC<VendorKPIsPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-emerald-900">
             موردون ملتزمون ≥ 85%
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-emerald-700 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-emerald-700 tabular-nums">
             {highPerformers}
           </div>
         </div>
@@ -76,7 +76,7 @@ export const VendorKPIsPrintReport: React.FC<VendorKPIsPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-rose-900">
             موردون بحاجة لتدخل
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-rose-700 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-rose-700 tabular-nums">
             {needsAttention}
           </div>
         </div>
@@ -85,7 +85,7 @@ export const VendorKPIsPrintReport: React.FC<VendorKPIsPrintReportProps> = ({
           <div className="text-[10px] font-semibold text-slate-600">
             متوسط التزام الموردين
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
             {avgOTIF}%
           </div>
         </div>
@@ -158,34 +158,30 @@ export const VendorKPIsPrintReport: React.FC<VendorKPIsPrintReportProps> = ({
                     )}
                   </div>
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-semibold tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums">
                   {vendor.totalPOs}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-semibold text-emerald-700 tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold text-emerald-700 tabular-nums">
                   {vendor.onTimePOs}
                 </td>
                 <td
-                  className={`border border-slate-300 px-2 py-1.5 text-center font-mono font-semibold tabular-nums ${
-                    vendor.delayedPOs > 0 ? 'text-rose-700' : 'text-slate-400'
-                  }`}
+                  className={`border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums ${ vendor.delayedPOs > 0 ? 'text-rose-700' : 'text-slate-400' }`}
                 >
                   {vendor.delayedPOs}
                 </td>
                 <td
-                  className={`border border-slate-300 px-2 py-1.5 text-center font-mono font-semibold tabular-nums ${
-                    vendor.qcIssuesCount > 0 ? 'text-rose-700' : 'text-slate-400'
-                  }`}
+                  className={`border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums ${ vendor.qcIssuesCount > 0 ? 'text-rose-700' : 'text-slate-400' }`}
                 >
                   {vendor.qcIssuesCount}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 text-center font-mono tabular-nums whitespace-nowrap">
+                <td className="border border-slate-300 px-2 py-1.5 text-center tabular-nums whitespace-nowrap">
                   {vendor.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                   {vendor.totalOrderedQty.toLocaleString('en-US')}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-semibold tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums">
                   {qtyRate}%
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-bold tabular-nums">
+                <td className="border border-slate-300 px-2 py-1.5 text-center font-bold tabular-nums">
                   {vendor.otifPercent}%
                 </td>
                 <td

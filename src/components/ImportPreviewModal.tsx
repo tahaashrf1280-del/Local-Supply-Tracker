@@ -38,7 +38,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
               </h3>
               <p className="text-xs text-slate-500">
                 الملف: {parsedResult.fileName} · تم التعرف على{' '}
-                <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                <span className="font-semibold text-slate-800 tabular-nums">
                   {parsedResult.orders.length}
                 </span>{' '}
                 سطر شراء
@@ -46,7 +46,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
                   <>
                     {' '}
                     · تم تخطي{' '}
-                    <span className="font-mono font-semibold text-amber-700 tabular-nums">
+                    <span className="font-semibold text-amber-700 tabular-nums">
                       {parsedResult.skippedDeletedCount}
                     </span>{' '}
                     سطر محذوف
@@ -69,10 +69,10 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
           {parsedResult.skippedDeletedCount > 0 && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
               تم تجاهل{' '}
-              <span className="font-mono font-bold text-slate-900 tabular-nums">
+              <span className="font-bold text-slate-900 tabular-nums">
                 {parsedResult.skippedDeletedCount}
               </span>{' '}
-              سطر يحتوي على مؤشر حذف (<span className="font-mono">Deletion Indicator</span>) ولن يتم استيرادها.
+              سطر يحتوي على مؤشر حذف (<span className="tabular-nums">Deletion Indicator</span>) ولن يتم استيرادها.
             </div>
           )}
 
@@ -108,7 +108,7 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
               <tbody className="divide-y divide-slate-100">
                 {previewRows.map((row) => (
                   <tr key={row.id} className="bg-white">
-                    <td className="px-3 py-2 font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                       {row.poNumber}
                       {row.itemNumber && (
                         <span className="mr-1.5 text-[10px] font-normal text-slate-500">
@@ -122,10 +122,10 @@ export const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
                     <td className="max-w-[180px] truncate px-3 py-2 text-slate-700" title={row.materialDesc}>
                       {row.materialDesc}
                     </td>
-                    <td className="px-3 py-2 font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2 text-slate-700 tabular-nums whitespace-nowrap">
                       {row.deliveredQty}/{row.orderedQty}
                     </td>
-                    <td className="px-3 py-2 font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2 text-slate-700 tabular-nums whitespace-nowrap">
                       {row.deliveryDate}
                     </td>
                     <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{row.status}</td>

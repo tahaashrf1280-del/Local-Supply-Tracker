@@ -36,7 +36,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
             نطاق العرض: <strong className="text-slate-900">{filterSummary}</strong>
             <span className="mx-2 text-slate-300">|</span>
             عدد السجلات المعروضة:{' '}
-            <strong className="font-mono tabular-nums text-slate-900">
+            <strong className="tabular-nums text-slate-900">
               {orders.length}
             </strong>
           </p>
@@ -60,7 +60,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
           <div className="text-[10px] font-semibold text-slate-600">
             إجمالي أوامر الشراء المفتوحة
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
             {kpis.openPOs}
           </div>
         </div>
@@ -69,7 +69,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
           <div className="text-[10px] font-semibold text-rose-800">
             توريدات متأخرة
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-rose-700 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-rose-700 tabular-nums">
             {kpis.overdueCount}
           </div>
         </div>
@@ -78,7 +78,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
           <div className="text-[10px] font-semibold text-amber-900">
             مستحق اليوم / خلال 48 ساعة
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-amber-800 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-amber-800 tabular-nums">
             {kpis.dueSoonCount}
           </div>
         </div>
@@ -88,7 +88,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
             تحت فحص الجودة
           </div>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+            <span className="text-lg font-bold text-slate-900 tabular-nums">
               {kpis.underQCCount}
             </span>
             {kpis.rejectedCount > 0 && (
@@ -103,7 +103,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
           <div className="text-[10px] font-semibold text-emerald-900">
             مؤشر الالتزام (OTIF)
           </div>
-          <div className="mt-0.5 font-mono text-lg font-bold text-emerald-700 tabular-nums">
+          <div className="mt-0.5 text-lg font-bold text-emerald-700 tabular-nums">
             {kpis.overallOTIF}%
           </div>
         </div>
@@ -165,7 +165,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
                 key={order.id}
                 className={overdue ? 'bg-rose-50/50' : 'bg-white'}
               >
-                <td className="border border-slate-300 px-2 py-1.5 font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                <td className="border border-slate-300 px-2 py-1.5 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                   {order.poNumber}
                   {order.itemNumber ? ` / ${order.itemNumber}` : ''}
                 </td>
@@ -186,13 +186,13 @@ export const PrintReport: React.FC<PrintReportProps> = ({
                 <td className="border border-slate-300 px-2 py-1.5 whitespace-nowrap text-slate-700">
                   {order.productionLine}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono text-slate-800 tabular-nums whitespace-nowrap">
+                <td className="border border-slate-300 px-2 py-1.5 text-slate-800 tabular-nums whitespace-nowrap">
                   {order.materialCode}
                 </td>
                 <td className="border border-slate-300 px-2 py-1.5 text-slate-800">
                   {order.materialDesc}
                 </td>
-                <td className="border border-slate-300 px-2 py-1.5 font-mono tabular-nums whitespace-nowrap">
+                <td className="border border-slate-300 px-2 py-1.5 tabular-nums whitespace-nowrap">
                   <span className="font-semibold text-slate-900">
                     {order.deliveredQty.toLocaleString('en-US')} /{' '}
                     {order.orderedQty.toLocaleString('en-US')}
@@ -201,9 +201,7 @@ export const PrintReport: React.FC<PrintReportProps> = ({
                 </td>
                 <td className="border border-slate-300 px-2 py-1.5 whitespace-nowrap">
                   <div
-                    className={`font-mono font-semibold tabular-nums ${
-                      overdue ? 'text-rose-700' : 'text-slate-900'
-                    }`}
+                    className={`font-semibold tabular-nums ${ overdue ? 'text-rose-700' : 'text-slate-900' }`}
                   >
                     {order.deliveryDate}
                   </div>

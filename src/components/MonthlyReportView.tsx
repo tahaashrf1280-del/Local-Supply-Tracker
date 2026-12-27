@@ -121,7 +121,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   if (e.target.value) onMonthChange(e.target.value);
                 }}
                 aria-label="اختر الشهر والسنة"
-                className="h-8 bg-transparent px-2 font-mono text-xs font-semibold text-slate-900 focus:outline-none"
+                className="h-8 bg-transparent px-2 text-xs font-semibold text-slate-900 focus:outline-none tabular-nums"
               />
 
               <button
@@ -258,12 +258,12 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <span>عدد أوامر الشراء</span>
             <Package className="h-4 w-4 text-slate-400" />
           </div>
-          <div className="mt-2 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
             {kpis.uniquePOCount}
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
             إجمالي البنود:{' '}
-            <strong className="font-mono text-slate-700 tabular-nums">
+            <strong className="text-slate-700 tabular-nums">
               {kpis.totalLines}
             </strong>{' '}
             بند صادر في {monthLabel}
@@ -277,7 +277,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <Banknote className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-extrabold text-emerald-800 tabular-nums">
+            <span className="text-2xl font-extrabold text-emerald-800 tabular-nums">
               {formatMoney(kpis.totalValueEGP)}
             </span>
             <span className="text-xs font-bold text-emerald-700">ج.م</span>
@@ -307,7 +307,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <Calculator className="h-4 w-4 text-slate-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+            <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
               {formatMoney(kpis.averagePOValueEGP)}
             </span>
             <span className="text-xs font-semibold text-slate-500">ج.م</span>
@@ -324,7 +324,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             <CheckCircle2 className="h-4 w-4 text-sky-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-extrabold text-sky-800 tabular-nums">
+            <span className="text-2xl font-extrabold text-sky-800 tabular-nums">
               {kpis.deliveredQtyPercent}%
             </span>
             <span className="text-[11px] font-semibold text-sky-700">
@@ -339,7 +339,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
           </div>
           <p className="mt-1 text-[11px] text-sky-900/80">
             بنود مغلقة:{' '}
-            <strong className="font-mono tabular-nums">
+            <strong className="tabular-nums">
               {kpis.closedLinesCount}/{kpis.totalLines}
             </strong>{' '}
             ({kpis.closedLinesPercent}%)
@@ -357,11 +357,11 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                 : `توزيع أوامر الشراء حسب المورد — ${monthLabel}`}
             </h2>
             <p className="text-[11px] text-slate-500">
-              معتمد على تاريخ إصدار المستند (<span className="font-mono">Document Date</span>)
+              معتمد على تاريخ إصدار المستند (<span className="tabular-nums">Document Date</span>)
               مع استخراج تلقائي للقيمة من الملاحظات للسجلات القديمة
             </p>
           </div>
-          <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 tabular-nums">
+          <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums">
             {viewMode === 'lines'
               ? `${filteredOrders.length} بند`
               : `${vendorSummaries.length} مورد`}
@@ -376,7 +376,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
             </p>
             <p className="mt-1 max-w-md text-xs text-slate-500">
               جرّب اختيار شهر آخر من الأعلى أو استيراد شيت SAP حديث يحتوي على عمود{' '}
-              <span className="font-mono">Document Date</span>.
+              <span className="tabular-nums">Document Date</span>.
             </p>
             {availableMonths.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -388,7 +388,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                     key={ym}
                     type="button"
                     onClick={() => onMonthChange(ym)}
-                    className="cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-white"
+                    className="cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-white tabular-nums"
                   >
                     {formatMonthLabelArabic(ym)} ({ym})
                   </button>
@@ -424,7 +424,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
 
                   return (
                     <tr key={order.id} className="transition-colors hover:bg-slate-50/70">
-                      <td className="px-3 py-2.5 font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2.5 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                         {order.poNumber}
                         {order.itemNumber && (
                           <span className="mr-1 text-[10px] font-normal text-slate-500">
@@ -432,7 +432,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-600 tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">
                         {docDate}
                       </td>
                       <td
@@ -445,7 +445,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                         {order.productionLine}
                       </td>
                       <td className="max-w-[260px] px-3 py-2.5">
-                        <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 whitespace-nowrap">
+                        <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 whitespace-nowrap tabular-nums">
                           {order.materialCode}
                         </span>
                         <div
@@ -455,7 +455,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                           {order.materialDesc}
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">
                         <span className="font-semibold text-slate-900">
                           {order.deliveredQty.toLocaleString('en-US')}
                         </span>
@@ -465,7 +465,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                         </span>
                         <span className="mr-1.5 text-[10px] text-slate-500">({pct}%)</span>
                       </td>
-                      <td className="px-3 py-2.5 font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2.5 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                         {val !== null ? (
                           <span>
                             {formatMoney(val)}{' '}
@@ -503,14 +503,14 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   <td colSpan={5} className="px-3 py-2.5 text-xs">
                     الإجمالي ({kpis.uniquePOCount} أمر شراء فريد · {kpis.totalLines} بند)
                   </td>
-                  <td className="px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">
                     {kpis.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                     {kpis.totalOrderedQty.toLocaleString('en-US')}{' '}
                     <span className="text-[10px] font-semibold text-sky-700">
                       ({kpis.deliveredQtyPercent}%)
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-emerald-800 tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-2.5 text-emerald-800 tabular-nums whitespace-nowrap">
                     {formatMoney(kpis.totalValueEGP)}{' '}
                     <span className="text-[10px] font-bold">ج.م</span>
                   </td>
@@ -554,13 +554,13 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                         {v.vendorName}
                       </button>
                     </td>
-                    <td className="px-3 py-2.5 font-mono font-semibold text-slate-900 tabular-nums">
+                    <td className="px-3 py-2.5 font-semibold text-slate-900 tabular-nums">
                       {v.uniquePOCount}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-slate-600 tabular-nums">
+                    <td className="px-3 py-2.5 text-slate-600 tabular-nums">
                       {v.linesCount}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2.5 text-slate-700 tabular-nums whitespace-nowrap">
                       {v.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                       {v.totalOrderedQty.toLocaleString('en-US')}
                     </td>
@@ -578,15 +578,15 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                             style={{ width: `${v.deliveryPercent}%` }}
                           />
                         </div>
-                        <span className="font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+                        <span className="text-[11px] font-semibold text-slate-700 tabular-nums">
                           {v.deliveryPercent}%
                         </span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2.5 text-slate-700 tabular-nums whitespace-nowrap">
                       {v.closedLinesCount} / {v.linesCount}
                     </td>
-                    <td className="px-3 py-2.5 font-mono font-semibold text-emerald-800 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2.5 font-semibold text-emerald-800 tabular-nums whitespace-nowrap">
                       {formatMoney(v.totalValueEGP)}{' '}
                       <span className="text-[10px] font-medium text-emerald-700">
                         ج.م
@@ -608,23 +608,23 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
                   <td className="px-3 py-2.5 text-xs">
                     الإجمالي ({vendorSummaries.length} مورد)
                   </td>
-                  <td className="px-3 py-2.5 font-mono tabular-nums">
+                  <td className="px-3 py-2.5 tabular-nums">
                     {kpis.uniquePOCount}
                   </td>
-                  <td className="px-3 py-2.5 font-mono tabular-nums">
+                  <td className="px-3 py-2.5 tabular-nums">
                     {kpis.totalLines}
                   </td>
-                  <td className="px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">
                     {kpis.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                     {kpis.totalOrderedQty.toLocaleString('en-US')}
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-sky-700 tabular-nums">
+                  <td className="px-3 py-2.5 text-sky-700 tabular-nums">
                     {kpis.deliveredQtyPercent}%
                   </td>
-                  <td className="px-3 py-2.5 font-mono tabular-nums">
+                  <td className="px-3 py-2.5 tabular-nums">
                     {kpis.closedLinesCount} / {kpis.totalLines}
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-emerald-800 tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-2.5 text-emerald-800 tabular-nums whitespace-nowrap">
                     {formatMoney(kpis.totalValueEGP)}{' '}
                     <span className="text-[10px] font-bold">ج.م</span>
                   </td>

@@ -162,7 +162,7 @@ export const OrderFormModal: React.FC<OrderFormModalProps> = ({
                 value={form.poNumber}
                 onChange={(e) => setForm({ ...form, poNumber: e.target.value })}
                 placeholder="مثال: 4500092100"
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 font-mono text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
               />
             </div>
 
@@ -175,7 +175,7 @@ export const OrderFormModal: React.FC<OrderFormModalProps> = ({
                 value={form.materialCode}
                 onChange={(e) => setForm({ ...form, materialCode: e.target.value })}
                 placeholder="مثال: RM-ST-304-08"
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 font-mono text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
               />
             </div>
 
@@ -202,7 +202,7 @@ export const OrderFormModal: React.FC<OrderFormModalProps> = ({
                 onChange={(e) => setForm({ ...form, vendorPhone: e.target.value })}
                 placeholder="مثال: 201001234567"
                 dir="ltr"
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right font-mono text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
               />
             </div>
 
@@ -269,7 +269,7 @@ export const OrderFormModal: React.FC<OrderFormModalProps> = ({
                 min={1}
                 value={form.orderedQty}
                 onChange={(e) => setForm({ ...form, orderedQty: e.target.value })}
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 font-mono text-sm text-slate-900 tabular-nums focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 tabular-nums focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
 
@@ -282,7 +282,7 @@ export const OrderFormModal: React.FC<OrderFormModalProps> = ({
                 min={0}
                 value={form.deliveredQty}
                 onChange={(e) => setForm({ ...form, deliveredQty: e.target.value })}
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 font-mono text-sm text-slate-900 tabular-nums focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 tabular-nums focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               />
             </div>
 
@@ -294,7 +294,7 @@ export const OrderFormModal: React.FC<OrderFormModalProps> = ({
                 type="date"
                 value={form.deliveryDate}
                 onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })}
-                className="h-10 w-full rounded-lg border border-slate-200 px-3 font-mono text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
               />
             </div>
 

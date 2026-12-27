@@ -35,25 +35,25 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs font-semibold text-slate-500">عدد الموردين المسجلين</div>
-          <div className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
             {totalVendors}
           </div>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
           <div className="text-xs font-semibold text-emerald-800">موردون ملتزمون (OTIF ≥ 85%)</div>
-          <div className="mt-2 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">
             {highPerformers}
           </div>
         </div>
         <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
           <div className="text-xs font-semibold text-rose-800">موردون بحاجة لتدخل</div>
-          <div className="mt-2 font-mono text-2xl font-bold text-rose-700 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-rose-700 tabular-nums">
             {needsAttention}
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="text-xs font-semibold text-slate-500">متوسط التزام الموردين</div>
-          <div className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
             {avgOTIF}%
           </div>
         </div>
@@ -162,15 +162,15 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                         </div>
                       </td>
 
-                      <td className="px-4 py-4 text-center font-mono font-semibold text-slate-900 tabular-nums">
+                      <td className="px-4 py-4 text-center font-semibold text-slate-900 tabular-nums">
                         {vendor.totalPOs}
                       </td>
 
-                      <td className="px-4 py-4 text-center font-mono font-semibold text-emerald-700 tabular-nums">
+                      <td className="px-4 py-4 text-center font-semibold text-emerald-700 tabular-nums">
                         {vendor.onTimePOs}
                       </td>
 
-                      <td className="px-4 py-4 text-center font-mono font-semibold tabular-nums">
+                      <td className="px-4 py-4 text-center font-semibold tabular-nums">
                         <span
                           className={
                             vendor.delayedPOs > 0 ? 'text-rose-700' : 'text-slate-400'
@@ -180,7 +180,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                         </span>
                       </td>
 
-                      <td className="px-4 py-4 text-center font-mono font-semibold tabular-nums">
+                      <td className="px-4 py-4 text-center font-semibold tabular-nums">
                         <span
                           className={
                             vendor.qcIssuesCount > 0 ? 'text-rose-700' : 'text-slate-400'
@@ -192,11 +192,11 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
 
                       <td className="w-[180px] px-4 py-4 align-middle">
                         <div className="flex items-baseline justify-between gap-2 text-xs">
-                          <span className="font-mono text-slate-700 tabular-nums">
+                          <span className="text-slate-700 tabular-nums">
                             {vendor.totalDeliveredQty.toLocaleString('en-US')} /{' '}
                             {vendor.totalOrderedQty.toLocaleString('en-US')}
                           </span>
-                          <span className="font-mono text-slate-500 tabular-nums">
+                          <span className="text-slate-500 tabular-nums">
                             {qtyRate}%
                           </span>
                         </div>
@@ -213,7 +213,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                           <span
                             className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${badgeTone.cls}`}
                           >
-                            <span className="font-mono">{vendor.otifPercent}%</span>
+                            <span className="tabular-nums">{vendor.otifPercent}%</span>
                             <span aria-hidden="true">·</span>
                             <span>{badgeTone.label}</span>
                           </span>

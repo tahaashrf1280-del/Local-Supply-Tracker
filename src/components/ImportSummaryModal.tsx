@@ -82,7 +82,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-2xl font-extrabold text-emerald-700 tabular-nums">
+                <span className="text-2xl font-extrabold text-emerald-700 tabular-nums">
                   {summary.closedCount}
                 </span>
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
@@ -100,7 +100,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-2xl font-extrabold text-sky-700 tabular-nums">
+                <span className="text-2xl font-extrabold text-sky-700 tabular-nums">
                   {summary.updatedCount}
                 </span>
                 <RefreshCw className="h-5 w-5 shrink-0 text-sky-600" />
@@ -118,7 +118,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-2xl font-extrabold text-indigo-700 tabular-nums">
+                <span className="text-2xl font-extrabold text-indigo-700 tabular-nums">
                   {summary.newCount}
                 </span>
                 <FilePlus2 className="h-5 w-5 shrink-0 text-indigo-600" />
@@ -136,7 +136,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-2xl font-extrabold text-amber-700 tabular-nums">
+                <span className="text-2xl font-extrabold text-amber-700 tabular-nums">
                   {summary.skippedDeletedCount}
                 </span>
                 <Trash2 className="h-5 w-5 shrink-0 text-amber-600" />
@@ -150,7 +150,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
               {summary.unchangedCount > 0 && (
                 <span>
                   بنود مطابقة بدون تغيير:{' '}
-                  <strong className="font-mono text-slate-900 tabular-nums">
+                  <strong className="text-slate-900 tabular-nums">
                     {summary.unchangedCount}
                   </strong>
                 </span>
@@ -158,7 +158,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
               {summary.preservedDetailsCount > 0 && (
                 <span>
                   تم الحفاظ على الملاحظات اليدوية أو أرقام الهواتف في{' '}
-                  <strong className="font-mono text-slate-900 tabular-nums">
+                  <strong className="text-slate-900 tabular-nums">
                     {summary.preservedDetailsCount}
                   </strong>{' '}
                   بند
@@ -199,7 +199,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
                     <tbody className="divide-y divide-slate-100">
                       {summary.closedOrders.map((item) => (
                         <tr key={item.id}>
-                          <td className="px-3 py-2 font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-2 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                             {item.poNumber}
                             {item.itemNumber ? (
                               <span className="mr-1 text-[10px] font-normal text-slate-500">
@@ -219,7 +219,7 @@ export const ImportSummaryModal: React.FC<ImportSummaryModalProps> = ({
                           >
                             {item.materialDesc}
                           </td>
-                          <td className="px-3 py-2 font-mono text-emerald-700 tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-2 text-emerald-700 tabular-nums whitespace-nowrap">
                             {item.deliveredQty.toLocaleString('en-US')}/
                             {item.orderedQty.toLocaleString('en-US')}
                           </td>

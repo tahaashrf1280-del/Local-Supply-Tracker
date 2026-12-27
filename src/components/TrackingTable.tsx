@@ -412,7 +412,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                   >
                     {/* PO Number */}
                     <td className="px-2.5 py-2.5 align-top whitespace-nowrap">
-                      <div className="flex items-baseline gap-1 font-mono text-[13px] font-semibold text-slate-900 tabular-nums">
+                      <div className="flex items-baseline gap-1 text-[13px] font-semibold text-slate-900 tabular-nums">
                         <span>{order.poNumber}</span>
                         {order.itemNumber && (
                           <span
@@ -472,7 +472,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                       <div className="mt-1 flex items-center gap-1.5 overflow-hidden text-[11px] text-slate-500">
                         <span
                           title={`كود الخامة: ${order.materialCode}`}
-                          className="inline-block shrink-0 whitespace-nowrap rounded border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none text-slate-700 tabular-nums"
+                          className="inline-block shrink-0 whitespace-nowrap rounded border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 text-[10.5px] font-medium leading-none text-slate-700 tabular-nums"
                         >
                           {order.materialCode}
                         </span>
@@ -490,11 +490,11 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     {/* Delivered / Ordered Progress Bar */}
                     <td className="w-[126px] px-2.5 py-2.5 align-top whitespace-nowrap">
                       <div className="flex items-baseline justify-between gap-1.5 text-[11px]">
-                        <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                        <span className="font-semibold text-slate-800 tabular-nums">
                           {order.deliveredQty.toLocaleString('en-US')} /{' '}
                           {order.orderedQty.toLocaleString('en-US')}
                         </span>
-                        <span className="font-mono text-slate-500 tabular-nums">
+                        <span className="text-slate-500 tabular-nums">
                           {percent}%
                         </span>
                       </div>
@@ -509,9 +509,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     {/* Delivery Date & Overdue Indicator */}
                     <td className="px-2.5 py-2.5 align-top whitespace-nowrap">
                       <div
-                        className={`font-mono text-[11.5px] font-semibold tabular-nums ${
-                          overdue ? 'text-rose-700' : 'text-slate-800'
-                        }`}
+                        className={`text-[11.5px] font-semibold tabular-nums ${ overdue ? 'text-rose-700' : 'text-slate-800' }`}
                       >
                         {order.deliveryDate}
                       </div>

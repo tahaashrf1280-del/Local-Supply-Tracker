@@ -1,13 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Cairo", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Inter", "Cairo", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   html {
-    font-family: "Cairo", system-ui, -apple-system, sans-serif;
+    font-family: "Inter", "Cairo", system-ui, -apple-system, sans-serif;
     direction: rtl;
   }
 
@@ -70,7 +69,7 @@
     background: #ffffff !important;
     color: #0f172a !important;
     direction: rtl !important;
-    font-family: "Cairo", system-ui, -apple-system, sans-serif !important;
+    font-family: "Inter", "Cairo", system-ui, -apple-system, sans-serif !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

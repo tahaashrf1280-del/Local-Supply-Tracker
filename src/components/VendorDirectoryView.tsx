@@ -163,7 +163,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
           <div className="text-xs font-semibold text-slate-500">
             إجمالي الموردين بالدليل
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
             {vendors.length}
           </div>
         </div>
@@ -171,7 +171,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
           <div className="text-xs font-semibold text-emerald-800">
             موردون برقم واتساب
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-emerald-700 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">
             {withPhoneCount}
           </div>
         </div>
@@ -179,7 +179,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
           <div className="text-xs font-semibold text-sky-900">
             موردون ببريد إلكتروني
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-sky-800 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-sky-800 tabular-nums">
             {withEmailCount}
           </div>
         </div>
@@ -187,7 +187,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
           <div className="text-xs font-semibold text-amber-900">
             موردون بأوامر الشراء غير مسجلين
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-amber-800 tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-amber-800 tabular-nums">
             {unmatchedOrderVendors.length}
           </div>
         </div>
@@ -333,7 +333,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                         <div className="font-bold text-slate-900">
                           {vendor.vendorName}
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-slate-400">
+                        <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
                           {vendor.vendorKey}
                         </div>
                       </td>
@@ -347,7 +347,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                           <div className="flex items-center gap-2">
                             <span
                               dir="ltr"
-                              className="font-mono text-xs font-medium text-slate-800 tabular-nums"
+                              className="text-xs font-medium text-slate-800 tabular-nums"
                             >
                               {vendor.whatsappPhone}
                             </span>
@@ -371,7 +371,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                       <td className="px-4 py-3 whitespace-nowrap">
                         {vendor.email ? (
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs text-slate-700">
+                            <span className="text-xs text-slate-700 tabular-nums">
                               {vendor.email}
                             </span>
                             <a
@@ -473,7 +473,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                   onChange={(e) => setForm({ ...form, vendorKey: e.target.value })}
                   placeholder="مثال: 2000299683 (يُولّد تلقائياً من الاسم إن تُرك فارغاً)"
                   dir="ltr"
-                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right font-mono text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
                 />
               </div>
 
@@ -488,7 +488,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                     onChange={(e) => setForm({ ...form, whatsappPhone: e.target.value })}
                     placeholder="201001234567"
                     dir="ltr"
-                    className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right font-mono text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
                   />
                 </div>
 
@@ -516,7 +516,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="sales@supplier.com"
                   dir="ltr"
-                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right font-mono text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  className="h-10 w-full rounded-lg border border-slate-200 px-3 text-right text-sm text-slate-900 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 tabular-nums"
                 />
               </div>
 
