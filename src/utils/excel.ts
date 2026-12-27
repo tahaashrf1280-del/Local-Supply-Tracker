@@ -11,6 +11,13 @@ import {
 } from '../types/supply';
 import { createSampleOrders } from '../data/sampleOrders';
 import { buildVendorDocKey } from '../services/vendorsService';
+import {
+  MonthlyKPIs,
+  MonthlyVendorSummary,
+  getEffectiveCurrency,
+  getEffectiveDocumentDate,
+  getEffectiveNetValue,
+} from './monthlyReport';
 
 const TEMPLATE_HEADERS = [
   'PO_Number',
@@ -481,16 +488,19 @@ export async function parseSAPExcelFile(file: File): Promise<ParsedExcelResult> 
       remainingQty = orderedQty;
     }
 
-    // 10. Delivery Date (fallback to Document Date only if Delivery date is empty)
+    // 10. Document Date & Delivery Date (fallback to Document Date only if Delivery date is empty)
+    const rawDocDate = getValueByAliases(normalizedRow, SAP_ALIASES.documentDate);
+    const parsedDocDate = parseExcelDate(rawDocDate);
     const rawDeliveryDate = getValueByAliases(normalizedRow, SAP_ALIASES.deliveryDate);
     let deliveryDate = parseExcelDate(rawDeliveryDate);
     if (!deliveryDate) {
-      const rawDocDate = getValueByAliases(normalizedRow, SAP_ALIASES.documentDate);
-      deliveryDate = parseExcelDate(rawDocDate);
+      deliveryDate = parsedDocDate;
     }
     if (!deliveryDate) {
       warnings.push(`صف ${index + 2}: تاريخ التسليم غير محدد لأمر الشراء ${poNumber || index + 1}.`);
     }
+    const finalDeliveryDate = deliveryDate || new Date().toISOString().slice(0, 10);
+    const finalDocumentDate = parsedDocDate || finalDeliveryDate;
 
     // 11. Status (respect explicit Status column for template compatibility; otherwise auto-compute)
     const hasExplicitStatusCol = hasAnyAlias(normalizedRow, SAP_ALIASES.status);
@@ -503,14 +513,14 @@ export async function parseSAPExcelFile(file: File): Promise<ParsedExcelResult> 
         ? normalizeStatus(explicitStatusRaw)
         : computeAutoStatus(orderedQty, deliveredQty, remainingQty);
 
-    // 12. Auto-generate compact summary Notes
+    // 12. Auto-generate compact summary Notes + capture structured net value & currency
     const explicitNotes = getRawText(normalizedRow, SAP_ALIASES.notes);
     const orderUnit = getRawText(normalizedRow, SAP_ALIASES.orderUnit);
     const purchaseRequisition = getRawText(normalizedRow, SAP_ALIASES.purchaseRequisition);
     const netOrderValue = parseOptionalNumber(
       getValueByAliases(normalizedRow, SAP_ALIASES.netOrderValue)
     );
-    const currency = getRawText(normalizedRow, SAP_ALIASES.currency);
+    const currency = getRawText(normalizedRow, SAP_ALIASES.currency).toUpperCase();
 
     const notes = formatCompactNotes({
       explicitNotes,
@@ -518,7 +528,7 @@ export async function parseSAPExcelFile(file: File): Promise<ParsedExcelResult> 
       itemNumber,
       purchaseRequisition,
       netOrderValue,
-      currency,
+      currency: currency || (netOrderValue !== null ? 'EGP' : ''),
     });
 
     const uniqueSuffix = itemNumber ? `${poNumber}-${itemNumber}` : `${poNumber}-${index}`;
@@ -537,7 +547,10 @@ export async function parseSAPExcelFile(file: File): Promise<ParsedExcelResult> 
       orderedQty,
       deliveredQty,
       remainingQty,
-      deliveryDate: deliveryDate || new Date().toISOString().slice(0, 10),
+      deliveryDate: finalDeliveryDate,
+      documentDate: finalDocumentDate,
+      netValue: netOrderValue !== null ? netOrderValue : undefined,
+      currency: currency || 'EGP',
       status,
       notes,
       updatedAt: nowIso,
@@ -787,3 +800,107 @@ export function downloadVendorTemplateExcel(): void {
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Vendor_Directory');
   XLSX.writeFile(workbook, 'Vendor_Directory_Template.xlsx');
 }
+
+export function exportMonthlyReportToExcel(
+  yearMonth: string,
+  monthLabel: string,
+  orders: PurchaseOrder[],
+  kpis: MonthlyKPIs,
+  vendorSummaries: MonthlyVendorSummary[],
+  filterLabel: string
+): void {
+  const workbook = XLSX.utils.book_new();
+
+  // Sheet 1: Management Summary + Vendor Breakdown
+  const summaryRows: Array<Record<string, string | number>> = [
+    { البند: 'تقرير أوامر الشراء الشهرية', القيمة: monthLabel },
+    { البند: 'نطاق الفلترة', القيمة: filterLabel },
+    { البند: 'عدد أوامر الشراء (Unique POs)', القيمة: kpis.uniquePOCount },
+    { البند: 'إجمالي البنود (Line Items)', القيمة: kpis.totalLines },
+    { البند: 'إجمالي قيمة الأوامر (EGP)', القيمة: Math.round(kpis.totalValueEGP * 100) / 100 },
+    { البند: 'متوسط قيمة الأمر (EGP)', القيمة: Math.round(kpis.averagePOValueEGP * 100) / 100 },
+    { البند: 'البنود المكتملة / المغلقة', القيمة: kpis.closedLinesCount },
+    { البند: 'نسبة إغلاق البنود (%)', القيمة: kpis.closedLinesPercent },
+    { البند: 'نسبة التوريد من الكمية (%)', القيمة: kpis.deliveredQtyPercent },
+  ];
+
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  summarySheet['!cols'] = [{ wch: 32 }, { wch: 28 }];
+  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary');
+
+  const vendorRows = vendorSummaries.map((v) => ({
+    Vendor_Name: v.vendorName,
+    Unique_POs: v.uniquePOCount,
+    Lines_Count: v.linesCount,
+    Ordered_Qty: v.totalOrderedQty,
+    Delivered_Qty: v.totalDeliveredQty,
+    Delivery_Percent: v.deliveryPercent,
+    Closed_Lines: v.closedLinesCount,
+    Total_Value_EGP: Math.round(v.totalValueEGP * 100) / 100,
+    Other_Currencies: v.otherCurrencies
+      .map((c) => `${c.total.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${c.currency}`)
+      .join(' | '),
+  }));
+  const vendorSheet = XLSX.utils.json_to_sheet(vendorRows);
+  vendorSheet['!cols'] = [
+    { wch: 34 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 13 },
+    { wch: 18 },
+    { wch: 22 },
+  ];
+  XLSX.utils.book_append_sheet(workbook, vendorSheet, 'By_Vendor');
+
+  // Sheet 3: Full PO Lines
+  const lineRows = orders.map((o) => {
+    const val = getEffectiveNetValue(o);
+    const curr = getEffectiveCurrency(o);
+    const remaining =
+      typeof o.remainingQty === 'number'
+        ? o.remainingQty
+        : Math.max(0, o.orderedQty - o.deliveredQty);
+    return {
+      PO_Number: o.poNumber,
+      Item: o.itemNumber ?? '',
+      Document_Date: getEffectiveDocumentDate(o),
+      Delivery_Date: o.deliveryDate,
+      Vendor_Name: o.vendorName,
+      Plant: o.productionLine,
+      Material_Code: o.materialCode,
+      Material_Desc: o.materialDesc,
+      Ordered_Qty: o.orderedQty,
+      Delivered_Qty: o.deliveredQty,
+      Remaining_Qty: remaining,
+      Net_Value: val !== null ? Math.round(val * 100) / 100 : '',
+      Currency: curr,
+      Status: o.status,
+      Notes: o.notes,
+    };
+  });
+  const linesSheet = XLSX.utils.json_to_sheet(lineRows);
+  linesSheet['!cols'] = [
+    { wch: 15 },
+    { wch: 8 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 32 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 36 },
+    { wch: 13 },
+    { wch: 13 },
+    { wch: 13 },
+    { wch: 15 },
+    { wch: 10 },
+    { wch: 18 },
+    { wch: 40 },
+  ];
+  XLSX.utils.book_append_sheet(workbook, linesSheet, 'PO_Lines');
+
+  XLSX.writeFile(workbook, `Monthly_PO_Report_${yearMonth}.xlsx`);
+}
+

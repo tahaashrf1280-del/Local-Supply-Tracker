@@ -138,6 +138,15 @@ function sanitizeOrderPayload(order: PurchaseOrder, uid: string): Record<string,
   if (order.materialGroup && order.materialGroup.trim() !== '') {
     payload.materialGroup = order.materialGroup.trim().slice(0, 64);
   }
+  if (order.documentDate && order.documentDate.trim() !== '') {
+    payload.documentDate = order.documentDate.trim().slice(0, 20);
+  }
+  if (typeof order.netValue === 'number' && Number.isFinite(order.netValue)) {
+    payload.netValue = Math.max(0, order.netValue);
+  }
+  if (order.currency && order.currency.trim() !== '') {
+    payload.currency = order.currency.trim().toUpperCase().slice(0, 10);
+  }
 
   return payload;
 }
@@ -194,6 +203,12 @@ export function subscribeToUserOrders(
               ? data.remainingQty
               : Math.max(0, Number(data.orderedQty ?? 0) - Number(data.deliveredQty ?? 0)),
           deliveryDate: String(data.deliveryDate ?? ''),
+          documentDate: data.documentDate ? String(data.documentDate) : undefined,
+          netValue:
+            typeof data.netValue === 'number' && Number.isFinite(data.netValue)
+              ? data.netValue
+              : undefined,
+          currency: data.currency ? String(data.currency).toUpperCase() : undefined,
           status: (data.status as POStatus) || 'تم إصدار PO',
           notes: String(data.notes ?? ''),
           updatedAt: String(data.updatedAt ?? new Date().toISOString()),

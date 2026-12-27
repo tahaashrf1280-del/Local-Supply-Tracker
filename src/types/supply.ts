@@ -40,6 +40,9 @@ export interface PurchaseOrder {
   deliveredQty: number;
   remainingQty?: number;
   deliveryDate: string; // YYYY-MM-DD
+  documentDate?: string; // YYYY-MM-DD (SAP Document Date)
+  netValue?: number; // SAP Net Order Value
+  currency?: string; // Default EGP
   status: POStatus;
   notes: string;
   updatedAt: string;
@@ -79,13 +82,35 @@ export interface DashboardKPIs {
   overallOTIF: number;
 }
 
-export type ActiveTab = 'tracking' | 'vendors' | 'directory';
+export type ActiveTab = 'tracking' | 'vendors' | 'directory' | 'monthly';
 
 export interface ParsedExcelResult {
   orders: PurchaseOrder[];
   warnings: string[];
   skippedDeletedCount: number;
   fileName: string;
+}
+
+export interface ClosedPOItem {
+  id: string;
+  poNumber: string;
+  itemNumber?: string;
+  vendorName: string;
+  materialDesc: string;
+  orderedQty: number;
+  deliveredQty: number;
+}
+
+export interface ImportSummary {
+  fileName: string;
+  mode: 'merge' | 'replace';
+  closedCount: number;
+  updatedCount: number;
+  newCount: number;
+  skippedDeletedCount: number;
+  unchangedCount: number;
+  preservedDetailsCount: number;
+  closedOrders: ClosedPOItem[];
 }
 
 export interface ParsedVendorExcelResult {

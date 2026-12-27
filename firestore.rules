@@ -50,7 +50,10 @@ service cloud.firestore {
           'مرفوض'
         ]
         && data.notes is string && data.notes.size() <= 1000
-        && data.updatedAt is string && data.updatedAt.size() <= 64;
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('documentDate' in data) || (data.documentDate is string && data.documentDate.size() <= 20))
+        && (!('netValue' in data) || (data.netValue is number && data.netValue >= 0))
+        && (!('currency' in data) || (data.currency is string && data.currency.size() <= 10));
     }
 
     function isValidVendor(data, userId) {

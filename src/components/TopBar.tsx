@@ -51,7 +51,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Zone 2: Primary navigation tabs (desktop) */}
         <nav
           aria-label="التنقل الرئيسي"
-          className="hidden items-center gap-6 md:flex"
+          className="hidden items-center gap-5 md:flex"
         >
           <button
             type="button"
@@ -78,6 +78,20 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             تحليل أداء الموردين
             {activeTab === 'vendors' && (
+              <span className="absolute inset-x-0 -bottom-[13px] h-[2px] bg-slate-900" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange('monthly')}
+            className={`relative shrink-0 cursor-pointer whitespace-nowrap py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 rounded-sm ${
+              activeTab === 'monthly'
+                ? 'text-slate-900'
+                : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            تقرير الشهر
+            {activeTab === 'monthly' && (
               <span className="absolute inset-x-0 -bottom-[13px] h-[2px] bg-slate-900" />
             )}
           </button>
@@ -139,34 +153,45 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Mobile navigation strip */}
       <nav
         aria-label="التنقل على الجوال"
-        className="flex border-t border-slate-100 bg-white px-4 md:hidden"
+        className="flex overflow-x-auto border-t border-slate-100 bg-white px-2 md:hidden"
       >
         <button
           type="button"
           onClick={() => onTabChange('tracking')}
-          className={`flex-1 whitespace-nowrap py-2.5 text-center text-xs font-semibold transition-colors ${
+          className={`flex-1 shrink-0 whitespace-nowrap px-2.5 py-2.5 text-center text-xs font-semibold transition-colors ${
             activeTab === 'tracking'
               ? 'border-b-2 border-slate-900 text-slate-900'
               : 'text-slate-500'
           }`}
         >
-          متابعة أوامر الشراء
+          متابعة الأوامر
         </button>
         <button
           type="button"
           onClick={() => onTabChange('vendors')}
-          className={`flex-1 whitespace-nowrap py-2.5 text-center text-xs font-semibold transition-colors ${
+          className={`flex-1 shrink-0 whitespace-nowrap px-2.5 py-2.5 text-center text-xs font-semibold transition-colors ${
             activeTab === 'vendors'
               ? 'border-b-2 border-slate-900 text-slate-900'
               : 'text-slate-500'
           }`}
         >
-          تحليل أداء الموردين
+          تحليل الموردين
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('monthly')}
+          className={`flex-1 shrink-0 whitespace-nowrap px-2.5 py-2.5 text-center text-xs font-semibold transition-colors ${
+            activeTab === 'monthly'
+              ? 'border-b-2 border-slate-900 text-slate-900'
+              : 'text-slate-500'
+          }`}
+        >
+          تقرير الشهر
         </button>
         <button
           type="button"
           onClick={() => onTabChange('directory')}
-          className={`flex-1 whitespace-nowrap py-2.5 text-center text-xs font-semibold transition-colors ${
+          className={`flex-1 shrink-0 whitespace-nowrap px-2.5 py-2.5 text-center text-xs font-semibold transition-colors ${
             activeTab === 'directory'
               ? 'border-b-2 border-slate-900 text-slate-900'
               : 'text-slate-500'

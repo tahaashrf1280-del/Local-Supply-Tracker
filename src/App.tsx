@@ -8,6 +8,7 @@ import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { CheckCircle2, AlertCircle, X, Trash2, Loader2 } from 'lucide-react';
 import {
   ActiveTab,
+  ImportSummary,
   POStatus,
   PRODUCTION_LINE_OPTIONS,
   ParsedExcelResult,
@@ -22,8 +23,18 @@ import {
   isOrderOverdue,
 } from './utils/supplyMetrics';
 import {
+  calculateMonthlyKPIs,
+  formatMonthLabelArabic,
+  getCurrentYearMonth,
+  getEffectiveDocumentDate,
+  getOrdersForMonth,
+  groupMonthlyOrdersByVendor,
+  reconcileIncomingOrders,
+} from './utils/monthlyReport';
+import {
   downloadSampleExcelTemplate,
   downloadVendorTemplateExcel,
+  exportMonthlyReportToExcel,
   exportOrdersToExcel,
   parseSAPExcelFile,
   parseVendorDirectoryFile,
@@ -53,9 +64,12 @@ import { KpiStrip } from './components/KpiStrip';
 import { TrackingTable } from './components/TrackingTable';
 import { VendorKPIsView } from './components/VendorKPIsView';
 import { VendorDirectoryView } from './components/VendorDirectoryView';
+import { MonthlyReportView, MonthlyViewMode } from './components/MonthlyReportView';
+import { MonthlyPrintReport } from './components/MonthlyPrintReport';
 import { PrintReport } from './components/PrintReport';
 import { OrderFormModal } from './components/OrderFormModal';
 import { ImportPreviewModal } from './components/ImportPreviewModal';
+import { ImportSummaryModal } from './components/ImportSummaryModal';
 import { ResetDataModal } from './components/ResetDataModal';
 
 interface ToastState {
@@ -81,10 +95,17 @@ export default function App() {
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [dueSoonOnly, setDueSoonOnly] = useState(false);
 
+  // Monthly Report state
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => getCurrentYearMonth());
+  const [monthlyVendorFilter, setMonthlyVendorFilter] = useState('all');
+  const [monthlyPlantFilter, setMonthlyPlantFilter] = useState('all');
+  const [monthlyViewMode, setMonthlyViewMode] = useState<MonthlyViewMode>('lines');
+
   // Modals
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null);
   const [parsedImport, setParsedImport] = useState<ParsedExcelResult | null>(null);
+  const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<PurchaseOrder | null>(null);
 
@@ -116,6 +137,7 @@ export default function App() {
         setVendors([]);
         setOrdersLoading(false);
         setParsedImport(null);
+        setImportSummary(null);
         setEditingOrder(null);
         setOrderToDelete(null);
         setIsOrderModalOpen(false);
@@ -214,6 +236,56 @@ export default function App() {
     dueSoonOnly,
   ]);
 
+  // Monthly Report derived data
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>();
+    orders.forEach((o) => {
+      const d = getEffectiveDocumentDate(o);
+      if (d && /^\d{4}-\d{2}/.test(d)) {
+        set.add(d.slice(0, 7));
+      }
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [orders]);
+
+  const monthOrdersAll = useMemo(
+    () => getOrdersForMonth(orders, selectedMonth),
+    [orders, selectedMonth]
+  );
+
+  const monthlyFilteredOrders = useMemo(() => {
+    return monthOrdersAll
+      .filter((o) => {
+        if (monthlyVendorFilter !== 'all' && o.vendorName !== monthlyVendorFilter) {
+          return false;
+        }
+        if (monthlyPlantFilter !== 'all' && o.productionLine !== monthlyPlantFilter) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) =>
+        getEffectiveDocumentDate(b).localeCompare(getEffectiveDocumentDate(a))
+      );
+  }, [monthOrdersAll, monthlyVendorFilter, monthlyPlantFilter]);
+
+  const monthlyKPIs = useMemo(
+    () => calculateMonthlyKPIs(monthlyFilteredOrders),
+    [monthlyFilteredOrders]
+  );
+
+  const monthlyVendorSummaries = useMemo(
+    () => groupMonthlyOrdersByVendor(monthlyFilteredOrders),
+    [monthlyFilteredOrders]
+  );
+
+  const monthlyFilterLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (monthlyVendorFilter !== 'all') parts.push(`المورد: ${monthlyVendorFilter}`);
+    if (monthlyPlantFilter !== 'all') parts.push(`الخط/المصنع: ${monthlyPlantFilter}`);
+    return parts.length > 0 ? parts.join(' · ') : 'جميع الموردين والخطوط';
+  }, [monthlyVendorFilter, monthlyPlantFilter]);
+
   const handleResetFilters = () => {
     setSearchQuery('');
     setStatusFilter('all');
@@ -298,8 +370,7 @@ export default function App() {
     if (!parsedImport || !uid) return;
 
     const skipped = parsedImport.skippedDeletedCount;
-    const skippedText =
-      skipped > 0 ? ` · تم تخطي ${skipped} سطر محذوف (Deletion Indicator).` : '';
+    const fileName = parsedImport.fileName;
 
     // Normalize doc IDs deterministically by PO Number + Item so multi-line POs merge safely
     const preparedOrders: PurchaseOrder[] = parsedImport.orders.map((incoming) => ({
@@ -313,32 +384,26 @@ export default function App() {
     preparedOrders.forEach((o) => uniqueIncomingMap.set(o.id, o));
     const uniqueIncoming = Array.from(uniqueIncomingMap.values());
 
+    // Compare against existing Firestore orders & preserve manual notes / vendor phone numbers
+    const { mergedOrders, summary } = reconcileIncomingOrders(
+      orders,
+      uniqueIncoming,
+      fileName,
+      mode,
+      skipped
+    );
+
     setParsedImport(null);
     setActiveTab('tracking');
 
     try {
       if (mode === 'replace') {
         const existingIds = orders.map((o) => o.id);
-        await batchReplaceUserOrders(uid, existingIds, uniqueIncoming);
-        showToast(
-          `تم استيراد ${uniqueIncoming.length} سطر شراء (استبدال البيانات الحالية)${skippedText}`
-        );
+        await batchReplaceUserOrders(uid, existingIds, mergedOrders);
       } else {
-        const existingIdSet = new Set(orders.map((o) => o.id));
-        let updated = 0;
-        let added = 0;
-        uniqueIncoming.forEach((o) => {
-          if (existingIdSet.has(o.id)) {
-            updated += 1;
-          } else {
-            added += 1;
-          }
-        });
-        await batchUpsertUserOrders(uid, uniqueIncoming);
-        showToast(
-          `تم استيراد ${uniqueIncoming.length} سطر شراء (إضافة ${added} وتحديث ${updated})${skippedText}`
-        );
+        await batchUpsertUserOrders(uid, mergedOrders);
       }
+      setImportSummary(summary);
     } catch (error) {
       showToast(getArabicFirestoreErrorMessage(error), 'error');
     }
@@ -549,11 +614,15 @@ export default function App() {
                   ? 'لوحة متابعة أوامر الشراء المحلية'
                   : activeTab === 'vendors'
                   ? 'تحليل أداء والتزام الموردين'
+                  : activeTab === 'monthly'
+                  ? 'تقرير أوامر الشراء الشهرية والقيمة'
                   : 'دليل هواتف وإيميلات الموردين'}
               </h1>
               <p className="mt-0.5 text-xs text-slate-500">
                 {activeTab === 'directory'
                   ? 'إدارة جهات الاتصال الخاصة بحسابك للربط التلقائي مع الواتساب والبريد في جدول أوامر الشراء'
+                  : activeTab === 'monthly'
+                  ? 'ملخص أوامر الشراء الصادرة خلال الشهر المحدد حسب تاريخ المستند (Document Date) مع القيمة الإجمالية بالجنيه'
                   : 'تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF'}
               </p>
             </div>
@@ -563,7 +632,7 @@ export default function App() {
           </div>
 
           {/* Top Dashboard KPI Cards */}
-          {activeTab !== 'directory' && (
+          {activeTab !== 'directory' && activeTab !== 'monthly' && (
             <KpiStrip
               kpis={kpis}
               onQuickFilter={handleQuickFilter}
@@ -641,6 +710,40 @@ export default function App() {
               directory={vendors}
               onInspectVendorOrders={handleInspectVendorOrders}
             />
+          ) : activeTab === 'monthly' ? (
+            <MonthlyReportView
+              selectedMonth={selectedMonth}
+              onMonthChange={(ym) => {
+                setSelectedMonth(ym);
+                setMonthlyVendorFilter('all');
+                setMonthlyPlantFilter('all');
+              }}
+              vendorFilter={monthlyVendorFilter}
+              onVendorFilterChange={setMonthlyVendorFilter}
+              plantFilter={monthlyPlantFilter}
+              onPlantFilterChange={setMonthlyPlantFilter}
+              viewMode={monthlyViewMode}
+              onViewModeChange={setMonthlyViewMode}
+              monthOrdersAll={monthOrdersAll}
+              filteredOrders={monthlyFilteredOrders}
+              kpis={monthlyKPIs}
+              vendorSummaries={monthlyVendorSummaries}
+              availableMonths={availableMonths}
+              onExportExcel={() => {
+                exportMonthlyReportToExcel(
+                  selectedMonth,
+                  formatMonthLabelArabic(selectedMonth),
+                  monthlyFilteredOrders,
+                  monthlyKPIs,
+                  monthlyVendorSummaries,
+                  monthlyFilterLabel
+                );
+                showToast(
+                  `تم تصدير تقرير شهر ${formatMonthLabelArabic(selectedMonth)} إلى ملف Excel.`
+                );
+              }}
+              onExportPDF={handleExportPDF}
+            />
           ) : (
             <VendorDirectoryView
               vendors={vendors}
@@ -676,6 +779,11 @@ export default function App() {
         parsedResult={parsedImport}
         onCancel={() => setParsedImport(null)}
         onConfirm={handleConfirmImport}
+      />
+
+      <ImportSummaryModal
+        summary={importSummary}
+        onClose={() => setImportSummary(null)}
       />
 
       <ResetDataModal
@@ -758,14 +866,27 @@ export default function App() {
       </div>
 
       {/* Dedicated A4 Landscape Print-to-PDF View */}
-      <PrintReport
-        orders={filteredOrders}
-        kpis={kpis}
-        vendors={vendors}
-        userEmail={user.email ?? ''}
-        filterSummary={filterSummary}
-        reportDate={todayFormatted}
-      />
+      {activeTab === 'monthly' ? (
+        <MonthlyPrintReport
+          selectedMonth={selectedMonth}
+          orders={monthlyFilteredOrders}
+          vendorSummaries={monthlyVendorSummaries}
+          kpis={monthlyKPIs}
+          viewMode={monthlyViewMode}
+          filterLabel={monthlyFilterLabel}
+          userEmail={user.email ?? ''}
+          reportDate={todayFormatted}
+        />
+      ) : (
+        <PrintReport
+          orders={filteredOrders}
+          kpis={kpis}
+          vendors={vendors}
+          userEmail={user.email ?? ''}
+          filterSummary={filterSummary}
+          reportDate={todayFormatted}
+        />
+      )}
     </>
   );
 }
