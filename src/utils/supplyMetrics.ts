@@ -186,8 +186,11 @@ export function cleanPhoneForWhatsApp(phone: string): string {
   return digits;
 }
 
-export function buildWhatsAppUrl(order: PurchaseOrder): string {
-  const phone = cleanPhoneForWhatsApp(order.vendorPhone);
+export function buildWhatsAppUrl(
+  order: PurchaseOrder,
+  phoneOverride?: string
+): string {
+  const phone = cleanPhoneForWhatsApp(phoneOverride || order.vendorPhone);
   const remaining = Math.max(0, order.orderedQty - order.deliveredQty);
   const qtyText =
     remaining > 0 && order.deliveredQty > 0
@@ -213,15 +216,24 @@ export function buildWhatsAppUrl(order: PurchaseOrder): string {
   return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
 }
 
-export function buildEmailFollowUpTemplate(order: PurchaseOrder): string {
+export function buildEmailFollowUpTemplate(
+  order: PurchaseOrder,
+  emailOverride?: string,
+  contactPerson?: string
+): string {
+  const recipientEmail = (emailOverride || order.vendorEmail || '').trim();
   const remaining = Math.max(0, order.orderedQty - order.deliveredQty);
   const isOverdue = isOrderOverdue(order);
   const urgencyLabel = isOverdue ? 'عاجل - متأخر عن الموعد' : 'متابعة توريد';
+  const greeting = contactPerson
+    ? `السادة / ${order.vendorName} (عناية أ/ ${contactPerson}) المحترمين،`
+    : `السادة / ${order.vendorName} المحترمين،`;
 
   return [
+    ...(recipientEmail ? [`إلى: ${recipientEmail}`] : []),
     `الموضوع: [${urgencyLabel}] متابعة أمر شراء رقم ${order.poNumber} - ${order.materialDesc}`,
     ``,
-    `السادة / ${order.vendorName} المحترمين،`,
+    greeting,
     `تحية طيبة وبعد،`,
     ``,
     `بالإشارة إلى أمر الشراء الصادر من نظام SAP رقم (${order.poNumber}) الخاص بخط إنتاج (${order.productionLine})، نود الاستفسار عن الموقف التنفيذي وموعد التسليم المؤكد للبنود التالية:`,

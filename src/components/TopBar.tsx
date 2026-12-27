@@ -70,7 +70,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => onTabChange('vendors')}
-            className={`relative shrink-0 whitespace-nowrap py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 rounded-sm ${
+            className={`relative shrink-0 cursor-pointer whitespace-nowrap py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 rounded-sm ${
               activeTab === 'vendors'
                 ? 'text-slate-900'
                 : 'text-slate-500 hover:text-slate-900'
@@ -78,6 +78,20 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             تحليل أداء الموردين
             {activeTab === 'vendors' && (
+              <span className="absolute inset-x-0 -bottom-[13px] h-[2px] bg-slate-900" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange('directory')}
+            className={`relative shrink-0 cursor-pointer whitespace-nowrap py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 rounded-sm ${
+              activeTab === 'directory'
+                ? 'text-slate-900'
+                : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            دليل الموردين
+            {activeTab === 'directory' && (
               <span className="absolute inset-x-0 -bottom-[13px] h-[2px] bg-slate-900" />
             )}
           </button>
@@ -148,6 +162,17 @@ export const TopBar: React.FC<TopBarProps> = ({
           }`}
         >
           تحليل أداء الموردين
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('directory')}
+          className={`flex-1 whitespace-nowrap py-2.5 text-center text-xs font-semibold transition-colors ${
+            activeTab === 'directory'
+              ? 'border-b-2 border-slate-900 text-slate-900'
+              : 'text-slate-500'
+          }`}
+        >
+          دليل الموردين
         </button>
       </nav>
     </header>

@@ -12,6 +12,7 @@ import {
   PRODUCTION_LINE_OPTIONS,
   ParsedExcelResult,
   PurchaseOrder,
+  VendorContact,
 } from './types/supply';
 import { createSampleOrders } from './data/sampleOrders';
 import {
@@ -22,8 +23,10 @@ import {
 } from './utils/supplyMetrics';
 import {
   downloadSampleExcelTemplate,
+  downloadVendorTemplateExcel,
   exportOrdersToExcel,
   parseSAPExcelFile,
+  parseVendorDirectoryFile,
 } from './utils/excel';
 import { auth } from './firebase';
 import {
@@ -38,11 +41,19 @@ import {
   testFirestoreConnection,
   updateUserOrderStatus,
 } from './services/ordersService';
+import {
+  batchUpsertUserVendors,
+  deleteUserVendor,
+  saveUserVendor,
+  subscribeToUserVendors,
+} from './services/vendorsService';
 import { AuthScreen } from './components/AuthScreen';
 import { TopBar } from './components/TopBar';
 import { KpiStrip } from './components/KpiStrip';
 import { TrackingTable } from './components/TrackingTable';
 import { VendorKPIsView } from './components/VendorKPIsView';
+import { VendorDirectoryView } from './components/VendorDirectoryView';
+import { PrintReport } from './components/PrintReport';
 import { OrderFormModal } from './components/OrderFormModal';
 import { ImportPreviewModal } from './components/ImportPreviewModal';
 import { ResetDataModal } from './components/ResetDataModal';
@@ -57,6 +68,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
 
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
+  const [vendors, setVendors] = useState<VendorContact[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('tracking');
 
@@ -101,6 +113,7 @@ export default function App() {
       setAuthReady(true);
       if (!currentUser) {
         setOrders([]);
+        setVendors([]);
         setOrdersLoading(false);
         setParsedImport(null);
         setEditingOrder(null);
@@ -117,7 +130,7 @@ export default function App() {
   useEffect(() => {
     if (!authReady || !uid) return;
     setOrdersLoading(true);
-    const unsubscribe = subscribeToUserOrders(
+    const unsubOrders = subscribeToUserOrders(
       uid,
       (remoteOrders) => {
         setOrders(remoteOrders);
@@ -128,7 +141,19 @@ export default function App() {
         showToast(getArabicFirestoreErrorMessage(error), 'error');
       }
     );
-    return unsubscribe;
+    const unsubVendors = subscribeToUserVendors(
+      uid,
+      (remoteVendors) => {
+        setVendors(remoteVendors);
+      },
+      (error) => {
+        showToast(getArabicFirestoreErrorMessage(error), 'error');
+      }
+    );
+    return () => {
+      unsubOrders();
+      unsubVendors();
+    };
   }, [authReady, uid]);
 
   // Derived metrics
@@ -421,6 +446,61 @@ export default function App() {
     setActiveTab('tracking');
   };
 
+  const handleSaveVendor = async (vendor: VendorContact) => {
+    if (!uid) return;
+    try {
+      await saveUserVendor(uid, vendor);
+      showToast(`تم حفظ بيانات المورد «${vendor.vendorName}» في الدليل.`);
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleDeleteVendor = async (vendor: VendorContact) => {
+    if (!uid) return;
+    try {
+      await deleteUserVendor(uid, vendor.id);
+      showToast(`تم حذف المورد «${vendor.vendorName}» من الدليل.`);
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleImportVendorsFile = async (file: File) => {
+    if (!uid) return;
+    try {
+      const result = await parseVendorDirectoryFile(file);
+      await batchUpsertUserVendors(uid, result.vendors);
+      const warnSuffix =
+        result.warnings.length > 0 ? ` · تنبيهات: ${result.warnings.length}` : '';
+      showToast(
+        `تم استيراد ${result.vendors.length} مورد إلى دليل الموردين وربطهم تلقائياً${warnSuffix}.`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'تعذر قراءة ملف دليل الموردين. تحقق من الصيغة والأعمدة.';
+      showToast(msg, 'error');
+    }
+  };
+
+  const handleExportPDF = () => {
+    window.print();
+  };
+
+  const filterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (overdueOnly) parts.push('المتأخرة فقط');
+    if (openOnly) parts.push('الأوامر المفتوحة فقط');
+    if (dueSoonOnly) parts.push('مستحق خلال 48 ساعة');
+    if (statusFilter !== 'all') parts.push(`الحالة: ${statusFilter}`);
+    if (lineFilter !== 'all') parts.push(`خط/مصنع: ${lineFilter}`);
+    if (vendorFilter) parts.push(`المورد: ${vendorFilter}`);
+    if (searchQuery.trim()) parts.push(`بحث: "${searchQuery.trim()}"`);
+    return parts.length > 0 ? parts.join(' · ') : 'جميع الأوامر';
+  }, [overdueOnly, openOnly, dueSoonOnly, statusFilter, lineFilter, vendorFilter, searchQuery]);
+
   const todayFormatted = useMemo(() => {
     try {
       return new Intl.DateTimeFormat('ar-EG', {
@@ -450,116 +530,138 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-900">
-      <TopBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        onFileSelected={handleFileSelected}
-        userEmail={user.email ?? ''}
-        onSignOut={handleSignOut}
-      />
-
-      <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-        {/* Quiet contextual heading */}
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              {activeTab === 'tracking'
-                ? 'لوحة متابعة أوامر الشراء المحلية'
-                : 'تحليل أداء والتزام الموردين'}
-            </h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF
-            </p>
-          </div>
-          <div className="text-xs font-medium text-slate-500">
-            {todayFormatted}
-          </div>
-        </div>
-
-        {/* Top Dashboard KPI Cards */}
-        <KpiStrip
-          kpis={kpis}
-          onQuickFilter={handleQuickFilter}
-          openOnly={openOnly}
-          overdueOnly={overdueOnly}
-          dueSoonOnly={dueSoonOnly}
-          statusFilter={statusFilter}
+    <>
+      <div className="min-h-screen bg-[#F4F6F9] text-slate-900 print:hidden">
+        <TopBar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          onFileSelected={handleFileSelected}
+          userEmail={user.email ?? ''}
+          onSignOut={handleSignOut}
         />
 
-        {/* Active View */}
-        {ordersLoading ? (
-          <section className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-slate-700" />
-            <p className="mt-3 text-xs font-semibold">
-              جارٍ تحميل أوامر الشراء الخاصة بحسابك...
-            </p>
-          </section>
-        ) : activeTab === 'tracking' ? (
-          <TrackingTable
-            orders={filteredOrders}
-            totalCount={orders.length}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            statusFilter={statusFilter}
-            onStatusFilterChange={(val) => {
-              setStatusFilter(val);
-              if (val !== 'all') setOpenOnly(false);
-            }}
-            lineFilter={lineFilter}
-            onLineFilterChange={setLineFilter}
-            availableLines={availableLines}
-            vendorFilter={vendorFilter}
-            onClearVendorFilter={() => setVendorFilter('')}
-            openOnly={openOnly}
-            onOpenOnlyChange={setOpenOnly}
-            overdueOnly={overdueOnly}
-            onOverdueOnlyChange={(val) => {
-              setOverdueOnly(val);
-              if (val) {
-                setDueSoonOnly(false);
-                setOpenOnly(false);
-              }
-            }}
-            dueSoonOnly={dueSoonOnly}
-            onDueSoonOnlyChange={setDueSoonOnly}
-            onResetFilters={handleResetFilters}
-            onInlineStatusChange={handleInlineStatusChange}
-            onEditOrder={(order) => {
-              setEditingOrder(order);
-              setIsOrderModalOpen(true);
-            }}
-            onDeleteOrder={(order) => setOrderToDelete(order)}
-            onOpenAddModal={() => {
-              setEditingOrder(null);
-              setIsOrderModalOpen(true);
-            }}
-            onDownloadTemplate={() => {
-              downloadSampleExcelTemplate();
-              showToast('تم تحميل نموذج Excel التجريبي بنجاح.');
-            }}
-            onExportFiltered={() => {
-              exportOrdersToExcel(filteredOrders);
-              showToast(`تم تصدير ${filteredOrders.length} أمر شراء إلى ملف Excel.`);
-            }}
-            onOpenResetDialog={() => setIsResetModalOpen(true)}
-            onLoadSampleOrders={handleResetToSample}
-            onCopySuccess={(msg) => showToast(msg, 'success')}
-          />
-        ) : (
-          <VendorKPIsView
-            vendorKPIs={vendorKPIs}
-            onInspectVendorOrders={handleInspectVendorOrders}
-          />
-        )}
+        <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          {/* Quiet contextual heading */}
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                {activeTab === 'tracking'
+                  ? 'لوحة متابعة أوامر الشراء المحلية'
+                  : activeTab === 'vendors'
+                  ? 'تحليل أداء والتزام الموردين'
+                  : 'دليل هواتف وإيميلات الموردين'}
+              </h1>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {activeTab === 'directory'
+                  ? 'إدارة جهات الاتصال الخاصة بحسابك للربط التلقائي مع الواتساب والبريد في جدول أوامر الشراء'
+                  : 'تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF'}
+              </p>
+            </div>
+            <div className="text-xs font-medium text-slate-500">
+              {todayFormatted}
+            </div>
+          </div>
 
-        {/* Quiet minimal footer */}
-        <footer className="border-t border-slate-200 pt-4 pb-2 text-center text-xs text-slate-400">
-          متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
-        </footer>
-      </main>
+          {/* Top Dashboard KPI Cards */}
+          {activeTab !== 'directory' && (
+            <KpiStrip
+              kpis={kpis}
+              onQuickFilter={handleQuickFilter}
+              openOnly={openOnly}
+              overdueOnly={overdueOnly}
+              dueSoonOnly={dueSoonOnly}
+              statusFilter={statusFilter}
+            />
+          )}
 
-      {/* Modals */}
+          {/* Active View */}
+          {ordersLoading ? (
+            <section className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-slate-500">
+              <Loader2 className="h-6 w-6 animate-spin text-slate-700" />
+              <p className="mt-3 text-xs font-semibold">
+                جارٍ تحميل أوامر الشراء الخاصة بحسابك...
+              </p>
+            </section>
+          ) : activeTab === 'tracking' ? (
+            <TrackingTable
+              orders={filteredOrders}
+              vendors={vendors}
+              totalCount={orders.length}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              statusFilter={statusFilter}
+              onStatusFilterChange={(val) => {
+                setStatusFilter(val);
+                if (val !== 'all') setOpenOnly(false);
+              }}
+              lineFilter={lineFilter}
+              onLineFilterChange={setLineFilter}
+              availableLines={availableLines}
+              vendorFilter={vendorFilter}
+              onClearVendorFilter={() => setVendorFilter('')}
+              openOnly={openOnly}
+              onOpenOnlyChange={setOpenOnly}
+              overdueOnly={overdueOnly}
+              onOverdueOnlyChange={(val) => {
+                setOverdueOnly(val);
+                if (val) {
+                  setDueSoonOnly(false);
+                  setOpenOnly(false);
+                }
+              }}
+              dueSoonOnly={dueSoonOnly}
+              onDueSoonOnlyChange={setDueSoonOnly}
+              onResetFilters={handleResetFilters}
+              onInlineStatusChange={handleInlineStatusChange}
+              onEditOrder={(order) => {
+                setEditingOrder(order);
+                setIsOrderModalOpen(true);
+              }}
+              onDeleteOrder={(order) => setOrderToDelete(order)}
+              onOpenAddModal={() => {
+                setEditingOrder(null);
+                setIsOrderModalOpen(true);
+              }}
+              onDownloadTemplate={() => {
+                downloadSampleExcelTemplate();
+                showToast('تم تحميل نموذج Excel التجريبي بنجاح.');
+              }}
+              onExportFiltered={() => {
+                exportOrdersToExcel(filteredOrders);
+                showToast(`تم تصدير ${filteredOrders.length} أمر شراء إلى ملف Excel.`);
+              }}
+              onExportPDF={handleExportPDF}
+              onOpenResetDialog={() => setIsResetModalOpen(true)}
+              onLoadSampleOrders={handleResetToSample}
+              onCopySuccess={(msg) => showToast(msg, 'success')}
+            />
+          ) : activeTab === 'vendors' ? (
+            <VendorKPIsView
+              vendorKPIs={vendorKPIs}
+              directory={vendors}
+              onInspectVendorOrders={handleInspectVendorOrders}
+            />
+          ) : (
+            <VendorDirectoryView
+              vendors={vendors}
+              orders={orders}
+              onSaveVendor={handleSaveVendor}
+              onDeleteVendor={handleDeleteVendor}
+              onImportVendorsFile={handleImportVendorsFile}
+              onDownloadVendorTemplate={() => {
+                downloadVendorTemplateExcel();
+                showToast('تم تحميل نموذج دليل الموردين بنجاح.');
+              }}
+            />
+          )}
+
+          {/* Quiet minimal footer */}
+          <footer className="border-t border-slate-200 pt-4 pb-2 text-center text-xs text-slate-400">
+            متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
+          </footer>
+        </main>
+
+        {/* Modals */}
       <OrderFormModal
         isOpen={isOrderModalOpen}
         editingOrder={editingOrder}
@@ -653,6 +755,17 @@ export default function App() {
           </button>
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Dedicated A4 Landscape Print-to-PDF View */}
+      <PrintReport
+        orders={filteredOrders}
+        kpis={kpis}
+        vendors={vendors}
+        userEmail={user.email ?? ''}
+        filterSummary={filterSummary}
+        reportDate={todayFormatted}
+      />
+    </>
   );
 }

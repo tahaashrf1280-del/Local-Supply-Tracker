@@ -13,12 +13,14 @@ import {
   X,
   AlertTriangle,
   SlidersHorizontal,
+  Printer,
 } from 'lucide-react';
 import {
   POStatus,
   PO_STATUS_OPTIONS,
   ProductionLine,
   PurchaseOrder,
+  VendorContact,
 } from '../types/supply';
 import {
   buildEmailFollowUpTemplate,
@@ -27,9 +29,11 @@ import {
   getCompletionPercent,
   isOrderOverdue,
 } from '../utils/supplyMetrics';
+import { resolveOrderContact } from '../utils/vendorMatching';
 
 interface TrackingTableProps {
   orders: PurchaseOrder[];
+  vendors: VendorContact[];
   totalCount: number;
   searchQuery: string;
   onSearchChange: (value: string) => void;
@@ -53,6 +57,7 @@ interface TrackingTableProps {
   onOpenAddModal: () => void;
   onDownloadTemplate: () => void;
   onExportFiltered: () => void;
+  onExportPDF: () => void;
   onOpenResetDialog: () => void;
   onLoadSampleOrders: () => void;
   onCopySuccess: (message: string) => void;
@@ -69,6 +74,7 @@ const STATUS_SELECT_STYLES: Record<POStatus, string> = {
 
 export const TrackingTable: React.FC<TrackingTableProps> = ({
   orders,
+  vendors,
   totalCount,
   searchQuery,
   onSearchChange,
@@ -92,6 +98,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
   onOpenAddModal,
   onDownloadTemplate,
   onExportFiltered,
+  onExportPDF,
   onOpenResetDialog,
   onLoadSampleOrders,
   onCopySuccess,
@@ -107,8 +114,12 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
     overdueOnly ||
     dueSoonOnly;
 
-  const handleCopyEmail = async (order: PurchaseOrder) => {
-    const text = buildEmailFollowUpTemplate(order);
+  const handleCopyEmail = async (
+    order: PurchaseOrder,
+    resolvedEmail: string,
+    contactPerson: string
+  ) => {
+    const text = buildEmailFollowUpTemplate(order, resolvedEmail, contactPerson);
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -122,7 +133,11 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
       document.body.removeChild(textarea);
     }
     setCopiedId(order.id);
-    onCopySuccess(`تم نسخ نموذج البريد لأمر الشراء ${order.poNumber}`);
+    onCopySuccess(
+      resolvedEmail
+        ? `تم نسخ نموذج البريد (${resolvedEmail}) لأمر الشراء ${order.poNumber}`
+        : `تم نسخ نموذج البريد لأمر الشراء ${order.poNumber}`
+    );
     window.setTimeout(() => {
       setCopiedId((prev) => (prev === order.id ? null : prev));
     }, 2000);
@@ -171,10 +186,21 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
             type="button"
             onClick={onExportFiltered}
             disabled={orders.length === 0}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20"
           >
             <Download className="h-4 w-4 text-slate-600" />
             <span>تصدير التقرير</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportPDF}
+            disabled={orders.length === 0}
+            title="طباعة أو حفظ التقرير المصفّى كملف PDF"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/20"
+          >
+            <Printer className="h-4 w-4 text-rose-700" />
+            <span>تصدير PDF</span>
           </button>
 
           <button
@@ -355,6 +381,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                 const percent = getCompletionPercent(order);
                 const dueMeta = formatDueBadgeText(order);
                 const isCopied = copiedId === order.id;
+                const contact = resolveOrderContact(order, vendors);
 
                 const progressBarColor =
                   order.status === 'مرفوض'
@@ -396,8 +423,17 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-                        {order.vendorPhone || 'بدون هاتف'}
+                      <div
+                        className={`mt-0.5 text-[11px] tabular-nums ${
+                          contact.phone ? 'text-slate-600' : 'text-slate-400'
+                        }`}
+                        title={
+                          contact.matchedVendor && contact.phone
+                            ? `مطابق من دليل الموردين${contact.contactPerson ? ` · ${contact.contactPerson}` : ''}`
+                            : contact.phone || 'غير مسجل في الدليل'
+                        }
+                      >
+                        {contact.phone || 'بدون هاتف'}
                       </div>
                     </td>
 
@@ -510,10 +546,14 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     <td className="px-2 py-2.5 align-top whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1">
                         <a
-                          href={buildWhatsAppUrl(order)}
+                          href={buildWhatsAppUrl(order, contact.phone)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title="إرسال متابعة عاجلة عبر واتساب"
+                          title={
+                            contact.phone
+                              ? `إرسال متابعة عاجلة عبر واتساب إلى ${contact.phone}`
+                              : 'إرسال متابعة عبر واتساب (لا يوجد رقم مسجل بعد)'
+                          }
                           className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
                         >
                           <MessageCircle className="h-3.5 w-3.5 shrink-0" />
@@ -522,8 +562,14 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
 
                         <button
                           type="button"
-                          onClick={() => handleCopyEmail(order)}
-                          title="نسخ قالب بريد المتابعة"
+                          onClick={() =>
+                            handleCopyEmail(order, contact.email, contact.contactPerson)
+                          }
+                          title={
+                            contact.email
+                              ? `نسخ قالب بريد المتابعة (إلى: ${contact.email})`
+                              : 'نسخ قالب بريد المتابعة'
+                          }
                           className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 ${
                             isCopied
                               ? 'border-emerald-300 bg-emerald-600 text-white'

@@ -53,11 +53,40 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64;
     }
 
+    function isValidVendor(data, userId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'vendorKey',
+          'vendorName',
+          'whatsappPhone',
+          'email',
+          'contactPerson',
+          'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id is string && data.id.size() > 0 && data.id.size() <= 160
+        && data.vendorKey is string && data.vendorKey.size() > 0 && data.vendorKey.size() <= 160
+        && data.vendorName is string && data.vendorName.size() > 0 && data.vendorName.size() <= 200
+        && data.whatsappPhone is string && data.whatsappPhone.size() <= 40
+        && data.email is string && data.email.size() <= 160
+        && data.contactPerson is string && data.contactPerson.size() <= 120
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
     // Completely isolated private workspace per authenticated user
     match /users/{userId}/orders/{orderId} {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId) && isValidOrder(request.resource.data, userId);
       allow update: if isOwner(userId) && isValidOrder(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Isolated vendor phone & email directory per authenticated user
+    match /users/{userId}/vendors/{vendorId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidVendor(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidVendor(request.resource.data, userId);
       allow delete: if isOwner(userId);
     }
   }

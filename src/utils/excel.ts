@@ -4,10 +4,13 @@ import {
   PO_STATUS_OPTIONS,
   PRODUCTION_LINE_OPTIONS,
   ParsedExcelResult,
+  ParsedVendorExcelResult,
   ProductionLine,
   PurchaseOrder,
+  VendorContact,
 } from '../types/supply';
 import { createSampleOrders } from '../data/sampleOrders';
+import { buildVendorDocKey } from '../services/vendorsService';
 
 const TEMPLATE_HEADERS = [
   'PO_Number',
@@ -625,4 +628,162 @@ export function exportOrdersToExcel(orders: PurchaseOrder[]): void {
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Filtered_POs');
   const today = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(workbook, `Local_Supply_Report_${today}.xlsx`);
+}
+
+const VENDOR_TEMPLATE_HEADERS = [
+  'Vendor_Name',
+  'Vendor_Phone',
+  'Vendor_Email',
+  'Contact_Person',
+] as const;
+
+const VENDOR_DIR_ALIASES = {
+  vendorName: [
+    'vendorname',
+    'vendor',
+    'supplier',
+    'suppliername',
+    'suppliersupplyingplant',
+    'nameofsupplier',
+    'اسمالمورد',
+    'المورد',
+  ],
+  vendorKey: ['vendorkey', 'vendorcode', 'suppliercode', 'code', 'كودالمورد', 'الكود'],
+  vendorPhone: [
+    'vendorphone',
+    'whatsappphone',
+    'whatsapp',
+    'phone',
+    'mobile',
+    'tel',
+    'هاتفالمورد',
+    'رقمالهاتف',
+    'واتساب',
+    'رقمالواتساب',
+  ],
+  vendorEmail: [
+    'vendoremail',
+    'email',
+    'mail',
+    'البريدالإلكتروني',
+    'البريدالالكتروني',
+    'الايميل',
+    'إيميل',
+  ],
+  contactPerson: [
+    'contactperson',
+    'contact',
+    'contactname',
+    'person',
+    'شخصالتواصل',
+    'المسؤول',
+    'اسمالمسؤول',
+  ],
+};
+
+export async function parseVendorDirectoryFile(
+  file: File
+): Promise<ParsedVendorExcelResult> {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: 'array' });
+  const firstSheetName = workbook.SheetNames[0];
+
+  if (!firstSheetName) {
+    throw new Error('الملف لا يحتوي على أي ورقة عمل صالحة.');
+  }
+
+  const sheet = workbook.Sheets[firstSheetName];
+  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+    defval: '',
+    raw: false,
+  });
+
+  if (!rawRows.length) {
+    throw new Error('ورقة العمل فارغة ولا توجد بيانات موردين للاستيراد.');
+  }
+
+  const warnings: string[] = [];
+  const vendors: VendorContact[] = [];
+  const nowIso = new Date().toISOString();
+
+  rawRows.forEach((row, index) => {
+    const normalizedRow = new Map<string, unknown>();
+    Object.entries(row).forEach(([key, val]) => {
+      const nk = normalizeHeaderKey(key);
+      if (nk) normalizedRow.set(nk, val);
+    });
+
+    const vendorName = getRawText(normalizedRow, VENDOR_DIR_ALIASES.vendorName);
+    const explicitKey = getRawText(normalizedRow, VENDOR_DIR_ALIASES.vendorKey);
+    const whatsappPhone = getRawText(normalizedRow, VENDOR_DIR_ALIASES.vendorPhone);
+    const email = getRawText(normalizedRow, VENDOR_DIR_ALIASES.vendorEmail);
+    const contactPerson = getRawText(normalizedRow, VENDOR_DIR_ALIASES.contactPerson);
+
+    if (!vendorName && !explicitKey) {
+      return;
+    }
+
+    if (!whatsappPhone && !email) {
+      warnings.push(
+        `صف ${index + 2}: المورد "${vendorName || explicitKey}" بدون رقم هاتف أو بريد إلكتروني.`
+      );
+    }
+
+    const finalName = vendorName || explicitKey;
+    const key = buildVendorDocKey(explicitKey || finalName);
+
+    vendors.push({
+      id: key,
+      vendorKey: key,
+      vendorName: finalName,
+      whatsappPhone,
+      email,
+      contactPerson,
+      updatedAt: nowIso,
+    });
+  });
+
+  if (!vendors.length) {
+    throw new Error(
+      'لم يتم العثور على أعمدة مطابقة. استخدم النموذج القياسي (Vendor_Name, Vendor_Phone, Vendor_Email, Contact_Person).'
+    );
+  }
+
+  return {
+    vendors,
+    warnings,
+    fileName: file.name,
+  };
+}
+
+export function downloadVendorTemplateExcel(): void {
+  const sampleRows = [
+    {
+      Vendor_Name: 'شركة الدلتا لتشكيل الصاج والمعادن',
+      Vendor_Phone: '201001234567',
+      Vendor_Email: 'orders@delta-steel.example',
+      Contact_Person: 'م/ أحمد محمود',
+    },
+    {
+      Vendor_Name: 'المصرية للزجاج الحراري المقسى',
+      Vendor_Phone: '201112345678',
+      Vendor_Email: 'sales@egyglass.example',
+      Contact_Person: 'أ/ سامح علي',
+    },
+    {
+      Vendor_Name: '2000299683 - النيل للصناعات النحاسية الدقيقة',
+      Vendor_Phone: '201223456789',
+      Vendor_Email: 'supply@nile-brass.example',
+      Contact_Person: 'م/ خالد حسن',
+    },
+  ];
+
+  const worksheet = XLSX.utils.json_to_sheet(sampleRows, {
+    header: [...VENDOR_TEMPLATE_HEADERS],
+  });
+  worksheet['!cols'] = [{ wch: 36 }, { wch: 18 }, { wch: 28 }, { wch: 22 }];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Vendor_Directory');
+  XLSX.writeFile(workbook, 'Vendor_Directory_Template.xlsx');
 }

@@ -1,15 +1,18 @@
 import React from 'react';
 import { ArrowUpLeft, MessageCircle } from 'lucide-react';
-import { VendorKPI } from '../types/supply';
+import { VendorContact, VendorKPI } from '../types/supply';
 import { cleanPhoneForWhatsApp } from '../utils/supplyMetrics';
+import { findMatchingVendor } from '../utils/vendorMatching';
 
 interface VendorKPIsViewProps {
   vendorKPIs: VendorKPI[];
+  directory: VendorContact[];
   onInspectVendorOrders: (vendorName: string) => void;
 }
 
 export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
   vendorKPIs,
+  directory,
   onInspectVendorOrders,
 }) => {
   const totalVendors = vendorKPIs.length;
@@ -112,7 +115,10 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                           label: 'حرج',
                         };
 
-                  const phoneClean = cleanPhoneForWhatsApp(vendor.vendorPhone);
+                  const matchedContact = findMatchingVendor(vendor.vendorName, directory);
+                  const resolvedPhone =
+                    vendor.vendorPhone || matchedContact?.whatsappPhone || '';
+                  const phoneClean = cleanPhoneForWhatsApp(resolvedPhone);
 
                   return (
                     <tr
@@ -126,7 +132,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                           <span className="mx-1.5" aria-hidden="true">
                             ·
                           </span>
-                          {vendor.vendorPhone || 'لا يوجد رقم هاتف'}
+                          {resolvedPhone || 'لا يوجد رقم هاتف'}
                         </div>
                       </td>
 

@@ -30,6 +30,7 @@ export interface PurchaseOrder {
   itemNumber?: string;
   vendorName: string;
   vendorPhone: string;
+  vendorEmail?: string;
   materialCode: string;
   materialDesc: string;
   productionLine: ProductionLine;
@@ -41,6 +42,16 @@ export interface PurchaseOrder {
   deliveryDate: string; // YYYY-MM-DD
   status: POStatus;
   notes: string;
+  updatedAt: string;
+}
+
+export interface VendorContact {
+  id: string; // Firestore doc ID (normalized vendorKey)
+  vendorKey: string;
+  vendorName: string;
+  whatsappPhone: string;
+  email: string;
+  contactPerson: string;
   updatedAt: string;
 }
 
@@ -68,11 +79,17 @@ export interface DashboardKPIs {
   overallOTIF: number;
 }
 
-export type ActiveTab = 'tracking' | 'vendors';
+export type ActiveTab = 'tracking' | 'vendors' | 'directory';
 
 export interface ParsedExcelResult {
   orders: PurchaseOrder[];
   warnings: string[];
   skippedDeletedCount: number;
+  fileName: string;
+}
+
+export interface ParsedVendorExcelResult {
+  vendors: VendorContact[];
+  warnings: string[];
   fileName: string;
 }
