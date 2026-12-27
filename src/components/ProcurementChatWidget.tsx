@@ -149,22 +149,42 @@ export const ProcurementChatWidget: React.FC<ProcurementChatWidgetProps> = ({
         }),
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const rawText = await response.text();
+      let data: {
         reply?: string;
         message?: string;
+        details?: string;
         error?: string;
-      };
+      } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+      } catch {
+        data = {};
+      }
 
       if (!response.ok || !data.reply) {
-        const fallbackText =
-          data.message ||
-          'تعذر الحصول على رد من مساعد المشتريات الذكي حالياً. يرجى المحاولة مرة أخرى.';
+        const parts: string[] = [];
+        if (data.message) {
+          parts.push(data.message);
+        } else {
+          parts.push(`تعذر الحصول على رد من الخادم (HTTP ${response.status}).`);
+        }
+        if (data.details) {
+          parts.push(`التفاصيل: ${data.details}`);
+        } else if (!data.message && rawText.trim()) {
+          const snippet = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 220);
+          if (snippet) parts.push(`الرد: ${snippet}`);
+        }
+        if (data.error) {
+          parts.push(`الكود: ${data.error}`);
+        }
+
         setMessages((prev) => [
           ...prev,
           {
             id: `e-${Date.now()}`,
             role: 'assistant',
-            text: fallbackText,
+            text: parts.join('\n'),
             isError: true,
             timestamp: formatTimeArabic(),
           },
@@ -182,13 +202,14 @@ export const ProcurementChatWidget: React.FC<ProcurementChatWidgetProps> = ({
           timestamp: formatTimeArabic(),
         },
       ]);
-    } catch {
+    } catch (err) {
+      const errDetail = err instanceof Error ? err.message : String(err);
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: 'assistant',
-          text: 'تعذر الاتصال بخادم المساعد الذكي. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.',
+          text: `تعذر الاتصال بخادم المساعد الذكي.\nالتفاصيل: ${errDetail}`,
           isError: true,
           timestamp: formatTimeArabic(),
         },
