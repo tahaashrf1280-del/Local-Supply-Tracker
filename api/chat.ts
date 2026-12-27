@@ -1,4 +1,5 @@
-import { processProcurementChat, ChatHandlerInput } from '../server/chatHandler';
+import { processProcurementChat } from '../server/chatHandler';
+import type { ChatHandlerInput } from '../server/chatHandler';
 
 interface ServerlessReq {
   method?: string;

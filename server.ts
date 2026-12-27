@@ -1,9 +1,11 @@
 import dotenv from 'dotenv';
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { ChatHandlerInput, processProcurementChat } from './server/chatHandler.ts';
+import { processProcurementChat } from './server/chatHandler.ts';
+import type { ChatHandlerInput } from './server/chatHandler.ts';
 
 dotenv.config();
 
@@ -32,7 +34,15 @@ async function startServer(): Promise<void> {
     }
   });
 
-  app.get('/api/health', (_req, res) => {
+  app.all('/api/chat', (_req: Request, res: Response) => {
+    res.setHeader('Allow', 'POST');
+    res.status(405).json({
+      error: 'METHOD_NOT_ALLOWED',
+      message: 'الطريقة غير مدعومة. يرجى استخدام POST.',
+    });
+  });
+
+  app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
   });
 
@@ -47,7 +57,7 @@ async function startServer(): Promise<void> {
     const distDir = path.resolve(__dirname, 'dist');
     const indexHtml = path.join(distDir, 'index.html');
     app.use(express.static(distDir));
-    app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+    app.get(/^(?!\/api(?:\/|$)).*/, (_req: Request, res: Response) => {
       if (fs.existsSync(indexHtml)) {
         res.sendFile(indexHtml);
       } else {
