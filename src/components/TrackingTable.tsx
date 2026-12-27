@@ -336,20 +336,20 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
         </div>
       ) : (
         <div className="table-scroll overflow-x-auto scroll-smooth">
-          <table className="w-full min-w-[1260px] border-collapse text-right">
+          <table className="w-full min-w-[1140px] border-collapse text-right">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/90 text-[12px] font-semibold text-slate-600">
-                <th className="px-4 py-3 whitespace-nowrap">رقم PO</th>
-                <th className="px-4 py-3 whitespace-nowrap">المورد وخط الإنتاج</th>
-                <th className="px-4 py-3 whitespace-nowrap">الخامة / الصنف</th>
-                <th className="px-4 py-3 whitespace-nowrap">نسبة التوريد</th>
-                <th className="px-4 py-3 whitespace-nowrap">تاريخ التسليم</th>
-                <th className="px-4 py-3 whitespace-nowrap">الحالة (تحديث فوري)</th>
-                <th className="px-4 py-3 whitespace-nowrap">متابعة سريعة</th>
-                <th className="px-4 py-3 text-center whitespace-nowrap">إجراءات</th>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11.5px] font-semibold text-slate-600">
+                <th className="px-2.5 py-2.5 whitespace-nowrap">رقم PO</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">المورد وخط الإنتاج</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">الخامة / الصنف</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">نسبة التوريد</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">تاريخ التسليم</th>
+                <th className="px-2.5 py-2.5 whitespace-nowrap">الحالة</th>
+                <th className="px-2.5 py-2.5 text-center whitespace-nowrap">متابعة سريعة</th>
+                <th className="px-2 py-2.5 text-center whitespace-nowrap">إجراءات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-slate-100 text-[13px]">
               {orders.map((order) => {
                 const overdue = isOrderOverdue(order);
                 const percent = getCompletionPercent(order);
@@ -384,33 +384,33 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     }`}
                   >
                     {/* PO Number */}
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                      <div className="flex items-baseline gap-1.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                    <td className="px-2.5 py-2.5 align-top whitespace-nowrap">
+                      <div className="flex items-baseline gap-1 font-mono text-[13px] font-semibold text-slate-900 tabular-nums">
                         <span>{order.poNumber}</span>
                         {order.itemNumber && (
                           <span
                             title={`بند أمر الشراء: ${order.itemNumber}`}
-                            className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] font-medium text-slate-600"
+                            className="rounded border border-slate-200 bg-slate-50 px-1 py-0 text-[10px] font-medium text-slate-600"
                           >
                             {order.itemNumber}
                           </span>
                         )}
                       </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
+                      <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
                         {order.vendorPhone || 'بدون هاتف'}
                       </div>
                     </td>
 
                     {/* Vendor & Production Line (Unboxed clean metadata) */}
-                    <td className="min-w-[230px] max-w-[280px] px-4 py-3.5 align-top">
+                    <td className="min-w-[165px] max-w-[215px] px-2.5 py-2.5 align-top">
                       <div
-                        className="truncate font-semibold text-slate-900"
+                        className="truncate text-[13px] font-semibold text-slate-900"
                         title={order.vendorName}
                       >
                         {order.vendorName}
                       </div>
                       <div
-                        className="mt-0.5 truncate text-xs text-slate-500"
+                        className="mt-0.5 truncate text-[11px] text-slate-500"
                         title={[
                           `خط / مصنع: ${order.productionLine}`,
                           order.storageLocation ? `مخزن: ${order.storageLocation}` : '',
@@ -426,23 +426,23 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     </td>
 
                     {/* Material Code & Description */}
-                    <td className="min-w-[280px] max-w-[350px] px-4 py-3.5 align-top">
+                    <td className="min-w-[195px] max-w-[265px] px-2.5 py-2.5 align-top">
                       <div
-                        className="truncate font-medium text-slate-800"
+                        className="truncate text-[13px] font-medium text-slate-800"
                         title={order.materialDesc}
                       >
                         {order.materialDesc}
                       </div>
-                      <div className="mt-1 flex items-center gap-2 overflow-hidden text-xs text-slate-500">
+                      <div className="mt-1 flex items-center gap-1.5 overflow-hidden text-[11px] text-slate-500">
                         <span
                           title={`كود الخامة: ${order.materialCode}`}
-                          className="inline-block shrink-0 whitespace-nowrap rounded border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-700 tabular-nums"
+                          className="inline-block shrink-0 whitespace-nowrap rounded border border-slate-200 bg-slate-100/90 px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none text-slate-700 tabular-nums"
                         >
                           {order.materialCode}
                         </span>
                         {order.notes && (
                           <span
-                            className="min-w-0 truncate text-xs text-slate-500"
+                            className="min-w-0 truncate text-[11px] text-slate-500"
                             title={order.notes}
                           >
                             {order.notes}
@@ -452,8 +452,8 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     </td>
 
                     {/* Delivered / Ordered Progress Bar */}
-                    <td className="w-[170px] px-4 py-3.5 align-top whitespace-nowrap">
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <td className="w-[126px] px-2.5 py-2.5 align-top whitespace-nowrap">
+                      <div className="flex items-baseline justify-between gap-1.5 text-[11px]">
                         <span className="font-mono font-semibold text-slate-800 tabular-nums">
                           {order.deliveredQty.toLocaleString('en-US')} /{' '}
                           {order.orderedQty.toLocaleString('en-US')}
@@ -471,28 +471,28 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     </td>
 
                     {/* Delivery Date & Overdue Indicator */}
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                    <td className="px-2.5 py-2.5 align-top whitespace-nowrap">
                       <div
-                        className={`font-mono text-xs font-semibold tabular-nums ${
+                        className={`font-mono text-[11.5px] font-semibold tabular-nums ${
                           overdue ? 'text-rose-700' : 'text-slate-800'
                         }`}
                       >
                         {order.deliveryDate}
                       </div>
-                      <div className={`mt-0.5 text-xs ${dueTextColor}`}>
+                      <div className={`mt-0.5 text-[11px] ${dueTextColor}`}>
                         {dueMeta.label}
                       </div>
                     </td>
 
                     {/* Inline Status Dropdown */}
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                    <td className="px-2 py-2.5 align-top whitespace-nowrap">
                       <select
                         aria-label={`تحديث حالة أمر الشراء ${order.poNumber}`}
                         value={order.status}
                         onChange={(e) =>
                           onInlineStatusChange(order.id, e.target.value as POStatus)
                         }
-                        className={`h-8 cursor-pointer rounded-md border px-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-slate-900/15 ${STATUS_SELECT_STYLES[order.status]}`}
+                        className={`h-7 max-w-[145px] cursor-pointer rounded-md border px-1.5 text-[11.5px] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-slate-900/15 ${STATUS_SELECT_STYLES[order.status]}`}
                       >
                         {PO_STATUS_OPTIONS.map((status) => (
                           <option
@@ -506,15 +506,15 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                       </select>
                     </td>
 
-                    {/* Quick Vendor Follow-Up: WhatsApp & Copy Email */}
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
+                    {/* Quick Vendor Follow-Up: Compact side-by-side WhatsApp & Copy Email */}
+                    <td className="px-2 py-2.5 align-top whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1">
                         <a
                           href={buildWhatsAppUrl(order)}
                           target="_blank"
                           rel="noopener noreferrer"
                           title="إرسال متابعة عاجلة عبر واتساب"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
                         >
                           <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                           <span>واتساب</span>
@@ -524,7 +524,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                           type="button"
                           onClick={() => handleCopyEmail(order)}
                           title="نسخ قالب بريد المتابعة"
-                          className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 ${
+                          className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 ${
                             isCopied
                               ? 'border-emerald-300 bg-emerald-600 text-white'
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -533,7 +533,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                           {isCopied ? (
                             <>
                               <Check className="h-3.5 w-3.5 shrink-0" />
-                              <span>تم النسخ</span>
+                              <span>نُسخ</span>
                             </>
                           ) : (
                             <>
@@ -546,14 +546,14 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                     </td>
 
                     {/* Edit / Delete */}
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1">
+                    <td className="px-2 py-2.5 align-top whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-0.5">
                         <button
                           type="button"
                           onClick={() => onEditOrder(order)}
                           title="تعديل أمر الشراء"
                           aria-label={`تعديل أمر الشراء ${order.poNumber}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20"
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -562,7 +562,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                           onClick={() => onDeleteOrder(order)}
                           title="حذف أمر الشراء"
                           aria-label={`حذف أمر الشراء ${order.poNumber}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/20"
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/20"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
