@@ -1,0 +1,138 @@
+import { PurchaseOrder } from '../types/supply';
+
+function formatRelativeDate(offsetDays: number): string {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + offsetDays);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function createSampleOrders(): PurchaseOrder[] {
+  const nowIso = new Date().toISOString();
+
+  return [
+    {
+      id: 'po-sample-1',
+      poNumber: '4500091842',
+      vendorName: 'شركة الدلتا لتشكيل الصاج والمعادن',
+      vendorPhone: '201001234567',
+      materialCode: 'RM-ST-304-08',
+      materialDesc: 'ألواح ستانلس ستيل 304 سمك 0.8 مم مصقول',
+      productionLine: 'البوتاجازات',
+      orderedQty: 1200,
+      deliveredQty: 600,
+      deliveryDate: formatRelativeDate(-5),
+      status: 'جاهز للشحن',
+      notes: 'توريد الدفعة الثانية متأخر بسبب صيانة خط القص بالمصنع، تمت المتابعة الهاتفية.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-2',
+      poNumber: '4500091875',
+      vendorName: 'المصرية للزجاج الحراري المقسى',
+      vendorPhone: '201112345678',
+      materialCode: 'RM-GL-OVN-60',
+      materialDesc: 'زجاج باب فرن حراري مقوى مقاس 60×45 سم',
+      productionLine: 'الأفران الكهربائية',
+      orderedQty: 800,
+      deliveredQty: 0,
+      deliveryDate: formatRelativeDate(-2),
+      status: 'تم إصدار PO',
+      notes: 'أولوية قصوى لجدول إنتاج الأسبوع الحالي، المورد أكد الشحن غداً صباحاً.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-3',
+      poNumber: '4500091903',
+      vendorName: 'النيل للصناعات النحاسية الدقيقة',
+      vendorPhone: '201223456789',
+      materialCode: 'CP-BR-GAS-05',
+      materialDesc: 'شعلات غاز نحاس مصبوب مقاس كبير 110 مم',
+      productionLine: 'البوتاجازات',
+      orderedQty: 2500,
+      deliveredQty: 2500,
+      deliveryDate: formatRelativeDate(0),
+      status: 'تحت فحص الجودة',
+      notes: 'تم استلام الشحنة بالكامل على بوابة 2 وإرسال عينات الفحص لمعمل الجودة.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-4',
+      poNumber: '4500091918',
+      vendorName: 'التقنية للضفائر والمكونات الكهربائية',
+      vendorPhone: '201098765432',
+      materialCode: 'EL-WR-MW-220',
+      materialDesc: 'ضفيرة كهرباء داخلية مع عازل حراري 220 فولت',
+      productionLine: 'الميكروويف',
+      orderedQty: 1500,
+      deliveredQty: 1000,
+      deliveryDate: formatRelativeDate(1),
+      status: 'وصل البوابة / المخزن',
+      notes: 'وصلت 1000 وحدة اليوم، والمتبقي 500 وحدة تصل خلال 24 ساعة.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-5',
+      poNumber: '4500091940',
+      vendorName: 'الأهرام لمواد التعبئة والتغليف الصناعي',
+      vendorPhone: '201066554433',
+      materialCode: 'PK-CT-5PLY-90',
+      materialDesc: 'كرتون تغليف 5 طبقات مطبوع مقاس 90×65×85 سم',
+      productionLine: 'عام',
+      orderedQty: 3000,
+      deliveredQty: 3000,
+      deliveryDate: formatRelativeDate(2),
+      status: 'مقبول / مكتمل',
+      notes: 'تم الفحص والمطابقة الكاملة وإدخال الرصيد إلى مخزن الخامات الرئيسي.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-6',
+      poNumber: '4500091962',
+      vendorName: 'شركة الدلتا لتشكيل الصاج والمعادن',
+      vendorPhone: '201001234567',
+      materialCode: 'RM-CV-OVN-06',
+      materialDesc: 'غلاف خارجي مجلفن مدهون إلكتروستاتيك',
+      productionLine: 'الأفران الكهربائية',
+      orderedQty: 950,
+      deliveredQty: 950,
+      deliveryDate: formatRelativeDate(-3),
+      status: 'مقبول / مكتمل',
+      notes: 'مكتمل ومقبول من إدارة الجودة — تم التسليم في الموعد المحدد.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-7',
+      poNumber: '4500091988',
+      vendorName: 'الرواد للعوازل الحرارية والفايبر',
+      vendorPhone: '201554433221',
+      materialCode: 'IN-RK-60KG-04',
+      materialDesc: 'رول صوف صخري عازل للحرارة كثافة 60 كجم/م³',
+      productionLine: 'البوتاجازات',
+      orderedQty: 600,
+      deliveredQty: 600,
+      deliveryDate: formatRelativeDate(-1),
+      status: 'مرفوض',
+      notes: 'مرفوض من الجودة بسبب رطوبة جزئية وعدم مطابقة الكثافة — جاري التبديل مع المورد.',
+      updatedAt: nowIso,
+    },
+    {
+      id: 'po-sample-8',
+      poNumber: '4500092011',
+      vendorName: 'النيل للصناعات النحاسية الدقيقة',
+      vendorPhone: '201223456789',
+      materialCode: 'EL-TH-MW-180',
+      materialDesc: 'ترموستات تحكم حراري ثنائي المعدن 180 درجة',
+      productionLine: 'الميكروويف',
+      orderedQty: 2000,
+      deliveredQty: 0,
+      deliveryDate: formatRelativeDate(4),
+      status: 'جاهز للشحن',
+      notes: 'البضاعة معبأة ومجهزة بمخزن المورد في انتظار تأكيد موعد تفريغ البوابة.',
+      updatedAt: nowIso,
+    },
+  ];
+}

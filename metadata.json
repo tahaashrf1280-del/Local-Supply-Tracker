@@ -1,0 +1,6 @@
+{
+  "name": "متابع التوريدات المحلية - Local Supply Tracker",
+  "description": "منصة متابعة أوامر الشراء المحلية المستوردة من SAP S/4HANA لفرق المشتريات في المصانع مع تحليل أداء الموردين ومتابعة الواتساب والبريد الإلكتروني.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

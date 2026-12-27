@@ -1,0 +1,658 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { CheckCircle2, AlertCircle, X, Trash2, Loader2 } from 'lucide-react';
+import {
+  ActiveTab,
+  POStatus,
+  PRODUCTION_LINE_OPTIONS,
+  ParsedExcelResult,
+  PurchaseOrder,
+} from './types/supply';
+import { createSampleOrders } from './data/sampleOrders';
+import {
+  calculateDashboardKPIs,
+  calculateVendorKPIs,
+  isOrderDueSoon,
+  isOrderOverdue,
+} from './utils/supplyMetrics';
+import {
+  downloadSampleExcelTemplate,
+  exportOrdersToExcel,
+  parseSAPExcelFile,
+} from './utils/excel';
+import { auth } from './firebase';
+import {
+  batchDeleteUserOrders,
+  batchReplaceUserOrders,
+  batchUpsertUserOrders,
+  buildOrderDocId,
+  deleteUserOrder,
+  getArabicFirestoreErrorMessage,
+  saveUserOrder,
+  subscribeToUserOrders,
+  testFirestoreConnection,
+  updateUserOrderStatus,
+} from './services/ordersService';
+import { AuthScreen } from './components/AuthScreen';
+import { TopBar } from './components/TopBar';
+import { KpiStrip } from './components/KpiStrip';
+import { TrackingTable } from './components/TrackingTable';
+import { VendorKPIsView } from './components/VendorKPIsView';
+import { OrderFormModal } from './components/OrderFormModal';
+import { ImportPreviewModal } from './components/ImportPreviewModal';
+import { ResetDataModal } from './components/ResetDataModal';
+
+interface ToastState {
+  message: string;
+  tone: 'success' | 'error';
+}
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  const [orders, setOrders] = useState<PurchaseOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('tracking');
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [lineFilter, setLineFilter] = useState('all');
+  const [vendorFilter, setVendorFilter] = useState('');
+  const [openOnly, setOpenOnly] = useState(false);
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [dueSoonOnly, setDueSoonOnly] = useState(false);
+
+  // Modals
+  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null);
+  const [parsedImport, setParsedImport] = useState<ParsedExcelResult | null>(null);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState<PurchaseOrder | null>(null);
+
+  // Toast feedback
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const showToast = (message: string, tone: 'success' | 'error' = 'success') => {
+    setToast({ message, tone });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // Startup connectivity check
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
+
+  // Auth readiness gate
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+      if (!currentUser) {
+        setOrders([]);
+        setOrdersLoading(false);
+        setParsedImport(null);
+        setEditingOrder(null);
+        setOrderToDelete(null);
+        setIsOrderModalOpen(false);
+        setIsResetModalOpen(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Isolated real-time Firestore subscription per authenticated user
+  const uid = user?.uid ?? null;
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    setOrdersLoading(true);
+    const unsubscribe = subscribeToUserOrders(
+      uid,
+      (remoteOrders) => {
+        setOrders(remoteOrders);
+        setOrdersLoading(false);
+      },
+      (error) => {
+        setOrdersLoading(false);
+        showToast(getArabicFirestoreErrorMessage(error), 'error');
+      }
+    );
+    return unsubscribe;
+  }, [authReady, uid]);
+
+  // Derived metrics
+  const kpis = useMemo(() => calculateDashboardKPIs(orders), [orders]);
+  const vendorKPIs = useMemo(() => calculateVendorKPIs(orders), [orders]);
+  const availableLines = useMemo(() => {
+    const set = new Set<string>(PRODUCTION_LINE_OPTIONS);
+    orders.forEach((o) => {
+      if (o.productionLine) set.add(o.productionLine);
+    });
+    return Array.from(set);
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (vendorFilter && order.vendorName !== vendorFilter) {
+        return false;
+      }
+      if (statusFilter !== 'all' && order.status !== statusFilter) {
+        return false;
+      }
+      if (lineFilter !== 'all' && order.productionLine !== lineFilter) {
+        return false;
+      }
+      if (openOnly && order.status === 'مقبول / مكتمل') {
+        return false;
+      }
+      if (overdueOnly && !isOrderOverdue(order)) {
+        return false;
+      }
+      if (dueSoonOnly && !isOrderDueSoon(order)) {
+        return false;
+      }
+      if (q) {
+        const haystack = [
+          order.poNumber,
+          order.vendorName,
+          order.materialCode,
+          order.materialDesc,
+          order.productionLine,
+          order.notes,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [
+    orders,
+    searchQuery,
+    statusFilter,
+    lineFilter,
+    vendorFilter,
+    openOnly,
+    overdueOnly,
+    dueSoonOnly,
+  ]);
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    setLineFilter('all');
+    setVendorFilter('');
+    setOpenOnly(false);
+    setOverdueOnly(false);
+    setDueSoonOnly(false);
+  };
+
+  const handleQuickFilter = (
+    type: 'open' | 'overdue' | 'dueSoon' | 'qc' | 'rejected' | 'vendors'
+  ) => {
+    if (type === 'vendors') {
+      setActiveTab('vendors');
+      return;
+    }
+    setActiveTab('tracking');
+    if (type === 'open') {
+      setSearchQuery('');
+      setStatusFilter('all');
+      setLineFilter('all');
+      setVendorFilter('');
+      setOverdueOnly(false);
+      setDueSoonOnly(false);
+      setOpenOnly((prev) => !prev);
+      return;
+    }
+    if (type === 'overdue') {
+      setOpenOnly(false);
+      setDueSoonOnly(false);
+      setStatusFilter('all');
+      setOverdueOnly((prev) => !prev);
+      return;
+    }
+    if (type === 'dueSoon') {
+      setOpenOnly(false);
+      setOverdueOnly(false);
+      setStatusFilter('all');
+      setDueSoonOnly((prev) => !prev);
+      return;
+    }
+    if (type === 'qc') {
+      setOpenOnly(false);
+      setOverdueOnly(false);
+      setDueSoonOnly(false);
+      setStatusFilter((prev) => (prev === 'تحت فحص الجودة' ? 'all' : 'تحت فحص الجودة'));
+      return;
+    }
+    if (type === 'rejected') {
+      setOpenOnly(false);
+      setOverdueOnly(false);
+      setDueSoonOnly(false);
+      setStatusFilter((prev) => (prev === 'مرفوض' ? 'all' : 'مرفوض'));
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      handleResetFilters();
+      setActiveTab('tracking');
+      await signOut(auth);
+    } catch {
+      showToast('تعذر تسجيل الخروج. يرجى المحاولة مرة أخرى.', 'error');
+    }
+  };
+
+  const handleFileSelected = async (file: File) => {
+    try {
+      const result = await parseSAPExcelFile(file);
+      setParsedImport(result);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'تعذر قراءة الملف. يرجى التأكد من صحة صيغة Excel أو CSV.';
+      showToast(msg, 'error');
+    }
+  };
+
+  const handleConfirmImport = async (mode: 'merge' | 'replace') => {
+    if (!parsedImport || !uid) return;
+
+    const skipped = parsedImport.skippedDeletedCount;
+    const skippedText =
+      skipped > 0 ? ` · تم تخطي ${skipped} سطر محذوف (Deletion Indicator).` : '';
+
+    // Normalize doc IDs deterministically by PO Number + Item so multi-line POs merge safely
+    const preparedOrders: PurchaseOrder[] = parsedImport.orders.map((incoming) => ({
+      ...incoming,
+      id: buildOrderDocId(incoming.poNumber, incoming.itemNumber),
+      updatedAt: new Date().toISOString(),
+    }));
+
+    // Deduplicate identical keys within the same uploaded file (last row wins)
+    const uniqueIncomingMap = new Map<string, PurchaseOrder>();
+    preparedOrders.forEach((o) => uniqueIncomingMap.set(o.id, o));
+    const uniqueIncoming = Array.from(uniqueIncomingMap.values());
+
+    setParsedImport(null);
+    setActiveTab('tracking');
+
+    try {
+      if (mode === 'replace') {
+        const existingIds = orders.map((o) => o.id);
+        await batchReplaceUserOrders(uid, existingIds, uniqueIncoming);
+        showToast(
+          `تم استيراد ${uniqueIncoming.length} سطر شراء (استبدال البيانات الحالية)${skippedText}`
+        );
+      } else {
+        const existingIdSet = new Set(orders.map((o) => o.id));
+        let updated = 0;
+        let added = 0;
+        uniqueIncoming.forEach((o) => {
+          if (existingIdSet.has(o.id)) {
+            updated += 1;
+          } else {
+            added += 1;
+          }
+        });
+        await batchUpsertUserOrders(uid, uniqueIncoming);
+        showToast(
+          `تم استيراد ${uniqueIncoming.length} سطر شراء (إضافة ${added} وتحديث ${updated})${skippedText}`
+        );
+      }
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleInlineStatusChange = async (id: string, status: POStatus) => {
+    if (!uid) return;
+    const target = orders.find((o) => o.id === id);
+    if (!target) return;
+
+    const shouldAutoCompleteQty =
+      status === 'مقبول / مكتمل' && target.deliveredQty < target.orderedQty;
+    const nextDeliveredQty = shouldAutoCompleteQty
+      ? target.orderedQty
+      : target.deliveredQty;
+    const nextRemainingQty = Math.max(0, target.orderedQty - nextDeliveredQty);
+
+    try {
+      await updateUserOrderStatus(uid, id, status, nextDeliveredQty, nextRemainingQty);
+      showToast(`تم تحديث الحالة إلى "${status}".`);
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleSaveOrder = async (
+    payload: Omit<PurchaseOrder, 'id' | 'updatedAt'>,
+    existingId?: string
+  ) => {
+    if (!uid) return;
+    const nowIso = new Date().toISOString();
+    const computedRemaining = Math.max(0, payload.orderedQty - payload.deliveredQty);
+
+    const existingOrder = existingId
+      ? orders.find((o) => o.id === existingId)
+      : undefined;
+
+    const docId = existingId || buildOrderDocId(payload.poNumber, existingOrder?.itemNumber);
+    const orderToSave: PurchaseOrder = {
+      ...(existingOrder ?? {}),
+      ...payload,
+      id: docId,
+      remainingQty: computedRemaining,
+      updatedAt: nowIso,
+    };
+
+    try {
+      await saveUserOrder(uid, orderToSave);
+      showToast(
+        existingId
+          ? `تم حفظ التعديلات على أمر الشراء ${payload.poNumber}.`
+          : `تم إضافة أمر الشراء ${payload.poNumber} بنجاح.`
+      );
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!orderToDelete || !uid) return;
+    const poNum = orderToDelete.poNumber;
+    const id = orderToDelete.id;
+    setOrderToDelete(null);
+    try {
+      await deleteUserOrder(uid, id);
+      showToast(`تم حذف أمر الشراء ${poNum}.`);
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleResetToSample = async () => {
+    if (!uid) return;
+    try {
+      const sampleOrders = createSampleOrders();
+      await batchReplaceUserOrders(
+        uid,
+        orders.map((o) => o.id),
+        sampleOrders
+      );
+      handleResetFilters();
+      showToast('تم تحميل 8 أوامر شراء تجريبية بنجاح.');
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (!uid) return;
+    try {
+      await batchDeleteUserOrders(
+        uid,
+        orders.map((o) => o.id)
+      );
+      handleResetFilters();
+      showToast('تم مسح جميع أوامر الشراء من مساحة عملك.');
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleInspectVendorOrders = (vendorName: string) => {
+    handleResetFilters();
+    setVendorFilter(vendorName);
+    setActiveTab('tracking');
+  };
+
+  const todayFormatted = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }, []);
+
+  // Auth loading gate
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F6F9] text-slate-600">
+        <Loader2 className="h-7 w-7 animate-spin text-slate-800" />
+        <p className="mt-3 text-xs font-semibold">جارٍ التحقق من الجلسة...</p>
+      </div>
+    );
+  }
+
+  // Unauthenticated gate
+  if (!user) {
+    return <AuthScreen />;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F4F6F9] text-slate-900">
+      <TopBar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onFileSelected={handleFileSelected}
+        userEmail={user.email ?? ''}
+        onSignOut={handleSignOut}
+      />
+
+      <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+        {/* Quiet contextual heading */}
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {activeTab === 'tracking'
+                ? 'لوحة متابعة أوامر الشراء المحلية'
+                : 'تحليل أداء والتزام الموردين'}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-500">
+              تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF
+            </p>
+          </div>
+          <div className="text-xs font-medium text-slate-500">
+            {todayFormatted}
+          </div>
+        </div>
+
+        {/* Top Dashboard KPI Cards */}
+        <KpiStrip
+          kpis={kpis}
+          onQuickFilter={handleQuickFilter}
+          openOnly={openOnly}
+          overdueOnly={overdueOnly}
+          dueSoonOnly={dueSoonOnly}
+          statusFilter={statusFilter}
+        />
+
+        {/* Active View */}
+        {ordersLoading ? (
+          <section className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-slate-500">
+            <Loader2 className="h-6 w-6 animate-spin text-slate-700" />
+            <p className="mt-3 text-xs font-semibold">
+              جارٍ تحميل أوامر الشراء الخاصة بحسابك...
+            </p>
+          </section>
+        ) : activeTab === 'tracking' ? (
+          <TrackingTable
+            orders={filteredOrders}
+            totalCount={orders.length}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            statusFilter={statusFilter}
+            onStatusFilterChange={(val) => {
+              setStatusFilter(val);
+              if (val !== 'all') setOpenOnly(false);
+            }}
+            lineFilter={lineFilter}
+            onLineFilterChange={setLineFilter}
+            availableLines={availableLines}
+            vendorFilter={vendorFilter}
+            onClearVendorFilter={() => setVendorFilter('')}
+            openOnly={openOnly}
+            onOpenOnlyChange={setOpenOnly}
+            overdueOnly={overdueOnly}
+            onOverdueOnlyChange={(val) => {
+              setOverdueOnly(val);
+              if (val) {
+                setDueSoonOnly(false);
+                setOpenOnly(false);
+              }
+            }}
+            dueSoonOnly={dueSoonOnly}
+            onDueSoonOnlyChange={setDueSoonOnly}
+            onResetFilters={handleResetFilters}
+            onInlineStatusChange={handleInlineStatusChange}
+            onEditOrder={(order) => {
+              setEditingOrder(order);
+              setIsOrderModalOpen(true);
+            }}
+            onDeleteOrder={(order) => setOrderToDelete(order)}
+            onOpenAddModal={() => {
+              setEditingOrder(null);
+              setIsOrderModalOpen(true);
+            }}
+            onDownloadTemplate={() => {
+              downloadSampleExcelTemplate();
+              showToast('تم تحميل نموذج Excel التجريبي بنجاح.');
+            }}
+            onExportFiltered={() => {
+              exportOrdersToExcel(filteredOrders);
+              showToast(`تم تصدير ${filteredOrders.length} أمر شراء إلى ملف Excel.`);
+            }}
+            onOpenResetDialog={() => setIsResetModalOpen(true)}
+            onLoadSampleOrders={handleResetToSample}
+            onCopySuccess={(msg) => showToast(msg, 'success')}
+          />
+        ) : (
+          <VendorKPIsView
+            vendorKPIs={vendorKPIs}
+            onInspectVendorOrders={handleInspectVendorOrders}
+          />
+        )}
+
+        {/* Quiet minimal footer */}
+        <footer className="border-t border-slate-200 pt-4 pb-2 text-center text-xs text-slate-400">
+          متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
+        </footer>
+      </main>
+
+      {/* Modals */}
+      <OrderFormModal
+        isOpen={isOrderModalOpen}
+        editingOrder={editingOrder}
+        onClose={() => {
+          setIsOrderModalOpen(false);
+          setEditingOrder(null);
+        }}
+        onSave={handleSaveOrder}
+      />
+
+      <ImportPreviewModal
+        parsedResult={parsedImport}
+        onCancel={() => setParsedImport(null)}
+        onConfirm={handleConfirmImport}
+      />
+
+      <ResetDataModal
+        isOpen={isResetModalOpen}
+        onClose={() => setIsResetModalOpen(false)}
+        onResetToSample={handleResetToSample}
+        onClearAll={handleClearAll}
+      />
+
+      {/* Delete Confirmation Modal */}
+      {orderToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setOrderToDelete(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 text-rose-700">
+              <Trash2 className="h-5 w-5 shrink-0" />
+              <h3 className="text-base font-bold text-slate-900">تأكيد حذف الأمر</h3>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              هل أنت متأكد من حذف أمر الشراء رقم{' '}
+              <span className="font-mono font-bold text-slate-900">
+                {orderToDelete.poNumber}
+              </span>{' '}
+              الخاص بالمورد «{orderToDelete.vendorName}»؟ لا يمكن التراجع عن هذا الإجراء.
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setOrderToDelete(null)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                تأكيد الحذف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 left-5 z-50 flex max-w-md items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold shadow-lg transition-all ${
+            toast.tone === 'error'
+              ? 'border-rose-200 bg-rose-50 text-rose-900'
+              : 'border-slate-800 bg-slate-900 text-white'
+          }`}
+        >
+          {toast.tone === 'error' ? (
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          )}
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="إغلاق الإشعار"
+            className="mr-1 rounded p-0.5 opacity-70 hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
