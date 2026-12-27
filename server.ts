@@ -4,8 +4,8 @@ import type { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { processProcurementChat } from './server/chatHandler.ts';
-import type { ChatHandlerInput } from './server/chatHandler.ts';
+import { processProcurementChat } from './api/chat.ts';
+import type { ChatHandlerInput } from './api/chat.ts';
 
 dotenv.config();
 
