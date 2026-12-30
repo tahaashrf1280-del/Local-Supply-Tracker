@@ -588,7 +588,7 @@ export default function App() {
   // Auth loading gate
   if (!authReady) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F6F9] text-slate-600">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#EEF2F6] text-slate-600">
         <Loader2 className="h-7 w-7 animate-spin text-slate-800" />
         <p className="mt-3 text-xs font-semibold">جارٍ التحقق من الجلسة...</p>
       </div>
@@ -618,7 +618,7 @@ export default function App() {
 
   return (
     <>
-      <div className="flex min-h-screen bg-[#F4F6F9] text-slate-900 print:hidden">
+      <div className="flex min-h-screen bg-[#EEF2F6] text-slate-900 print:hidden">
         <Sidebar
           activeTab={activeTab}
           onTabChange={setActiveTab}
