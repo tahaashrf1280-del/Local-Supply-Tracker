@@ -52,6 +52,7 @@ export interface PurchaseOrder {
   poNumber: string;
   itemNumber?: string;
   vendorName: string;
+  vendorCode?: string;
   vendorPhone: string;
   vendorEmail?: string;
   materialCode: string;

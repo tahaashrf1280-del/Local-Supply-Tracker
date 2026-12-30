@@ -12,7 +12,7 @@ import {
 } from '../types/supply';
 import { createSampleOrders } from '../data/sampleOrders';
 import { buildVendorDocKey } from '../services/vendorsService';
-import { findMatchingVendor } from './vendorMatching';
+import { findMatchingVendor, parseSapVendor } from './vendorMatching';
 import {
   MonthlyKPIs,
   MonthlyVendorSummary,
@@ -440,15 +440,19 @@ export async function parseSAPExcelFile(file: File): Promise<ParsedExcelResult> 
     const itemNumber = getRawText(normalizedRow, SAP_ALIASES.item);
 
     // 3. Vendor Name (priority: Supplier/Supplying Plant -> fallback Name of Supplier -> template Vendor_Name)
-    let vendorName = getRawText(normalizedRow, SAP_ALIASES.vendorName);
-    if (!vendorName) {
-      vendorName = getRawText(normalizedRow, SAP_ALIASES.vendorNameFallback);
+    let rawVendorName = getRawText(normalizedRow, SAP_ALIASES.vendorName);
+    if (!rawVendorName) {
+      rawVendorName = getRawText(normalizedRow, SAP_ALIASES.vendorNameFallback);
     }
 
     // Skip empty trailing rows
-    if (!poNumber && !vendorName) {
+    if (!poNumber && !rawVendorName) {
       return;
     }
+
+    const parsedVendor = parseSapVendor(rawVendorName);
+    const vendorCode = parsedVendor.code;
+    const vendorName = parsedVendor.name;
 
     if (!poNumber) {
       warnings.push(`صف ${index + 2}: رقم أمر الشراء مفقود، تم تعيين رقم مؤقت.`);
@@ -540,6 +544,7 @@ export async function parseSAPExcelFile(file: File): Promise<ParsedExcelResult> 
       poNumber: poNumber || `TMP-${index + 1}`,
       itemNumber: itemNumber || undefined,
       vendorName: vendorName || 'مورد غير محدد',
+      vendorCode: vendorCode || undefined,
       vendorPhone: getRawText(normalizedRow, SAP_ALIASES.vendorPhone),
       materialCode,
       materialDesc,

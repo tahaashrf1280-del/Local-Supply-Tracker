@@ -447,6 +447,7 @@ export function reconcileIncomingOrders(
 
     return {
       ...incoming,
+      vendorCode: incoming.vendorCode || existing.vendorCode,
       vendorPhone: finalPhone,
       vendorEmail: finalEmail,
       notes: finalNotes,

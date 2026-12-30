@@ -163,6 +163,9 @@ function sanitizeOrderPayload(order: PurchaseOrder, uid: string): Record<string,
     updatedAt: order.updatedAt || new Date().toISOString(),
   };
 
+  if (order.vendorCode && order.vendorCode.trim() !== '') {
+    payload.vendorCode = order.vendorCode.trim().slice(0, 40);
+  }
   if (order.vendorEmail && order.vendorEmail.trim() !== '') {
     payload.vendorEmail = order.vendorEmail.trim().slice(0, 160);
   }
@@ -229,6 +232,7 @@ export function subscribeToUserOrders(
           poNumber: String(data.poNumber ?? ''),
           itemNumber: data.itemNumber ? String(data.itemNumber) : undefined,
           vendorName: String(data.vendorName ?? ''),
+          vendorCode: data.vendorCode ? String(data.vendorCode) : undefined,
           vendorPhone: String(data.vendorPhone ?? ''),
           vendorEmail: data.vendorEmail ? String(data.vendorEmail) : undefined,
           materialCode: String(data.materialCode ?? '—'),

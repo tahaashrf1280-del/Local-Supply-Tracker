@@ -12,9 +12,23 @@ function normalizeVendorText(raw: string): string {
     .trim();
 }
 
+/**
+ * Separates a leading SAP supplier code (4+ digits or 1-4 letters + digits like BP1000)
+ * from the supplier's Arabic/Latin display name.
+ */
+export function parseSapVendor(raw: string): { code: string; name: string } {
+  const str = String(raw || '').trim();
+  const match = str.match(/^(?:([A-Z]{1,4}\d+|\d{4,})\s*[-–:]?\s*)?(.*)$/i);
+  const code = (match?.[1] || '').trim();
+  const name = (match?.[2] || '').trim() || str;
+  return { code, name };
+}
+
 function extractSupplierCodes(raw: string): string[] {
-  const matches = String(raw || '').match(/\d{6,}/g);
-  return matches ? matches.map((m) => m.replace(/^0+/, '') || m) : [];
+  const matches = String(raw || '').match(/\d{6,}|[A-Z]{1,4}\d+/gi);
+  return matches
+    ? matches.map((m) => m.toUpperCase().replace(/^0+/, '') || m.toUpperCase())
+    : [];
 }
 
 /**
@@ -79,7 +93,9 @@ export function resolveOrderContact(
   order: PurchaseOrder,
   directory: VendorContact[]
 ): ResolvedOrderContact {
-  const matched = findMatchingVendor(order.vendorName, directory);
+  const matched =
+    findMatchingVendor(order.vendorName, directory) ||
+    (order.vendorCode ? findMatchingVendor(order.vendorCode, directory) : null);
   return {
     phone: (order.vendorPhone || '').trim() || matched?.whatsappPhone?.trim() || '',
     email: (order.vendorEmail || '').trim() || matched?.email?.trim() || '',

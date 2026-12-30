@@ -31,7 +31,7 @@ import {
   getCompletionPercent,
   isOrderOverdue,
 } from '../utils/supplyMetrics';
-import { resolveOrderContact } from '../utils/vendorMatching';
+import { parseSapVendor, resolveOrderContact } from '../utils/vendorMatching';
 
 interface TrackingTableProps {
   orders: PurchaseOrder[];
@@ -455,9 +455,9 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                       <td className="min-w-[180px] max-w-[240px] px-3 py-3 align-middle">
                         <div
                           className="truncate text-[13px] font-semibold text-slate-900"
-                          title={order.vendorName}
+                          title={parseSapVendor(order.vendorName).name}
                         >
-                          {order.vendorName}
+                          {parseSapVendor(order.vendorName).name}
                         </div>
                         <div
                           className="mt-0.5 truncate text-[11px] text-slate-500"

@@ -54,6 +54,7 @@ service cloud.firestore {
         && (!('documentDate' in data) || (data.documentDate is string && data.documentDate.size() <= 20))
         && (!('netValue' in data) || (data.netValue is number && data.netValue >= 0))
         && (!('currency' in data) || (data.currency is string && data.currency.size() <= 10))
+        && (!('vendorCode' in data) || (data.vendorCode is string && data.vendorCode.size() <= 40))
         && (!('activityLog' in data) || (data.activityLog is list && data.activityLog.size() <= 100));
     }
 
