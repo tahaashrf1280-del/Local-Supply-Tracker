@@ -1,5 +1,14 @@
 import React from 'react';
-import { ArrowUpLeft, MessageCircle, FileSpreadsheet, Printer } from 'lucide-react';
+import {
+  ArrowUpLeft,
+  MessageCircle,
+  FileSpreadsheet,
+  Printer,
+  Users,
+  ShieldCheck,
+  AlertTriangle,
+  Gauge,
+} from 'lucide-react';
 import { VendorContact, VendorKPI } from '../types/supply';
 import { cleanPhoneForWhatsApp } from '../utils/supplyMetrics';
 import { findMatchingVendor } from '../utils/vendorMatching';
@@ -30,30 +39,61 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
       : 0;
 
   return (
-    <div className="space-y-4">
-      {/* Compact Vendor Summary Strip */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs font-semibold text-slate-500">عدد الموردين المسجلين</div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+    <div className="space-y-5">
+      {/* Elevated Vendor Summary Strip */}
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-slate-700 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">عدد الموردين المسجلين</div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Users className="h-4.5 w-4.5" />
+            </span>
+          </div>
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {totalVendors}
           </div>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-          <div className="text-xs font-semibold text-emerald-800">موردون ملتزمون (OTIF ≥ 85%)</div>
-          <div className="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">
+
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-emerald-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">موردون ملتزمون (OTIF ≥ 85%)</div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <ShieldCheck className="h-4.5 w-4.5" />
+            </span>
+          </div>
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
             {highPerformers}
           </div>
         </div>
-        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
-          <div className="text-xs font-semibold text-rose-800">موردون بحاجة لتدخل</div>
-          <div className="mt-2 text-2xl font-bold text-rose-700 tabular-nums">
+
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-rose-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">موردون بحاجة لتدخل</div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+              <AlertTriangle className="h-4.5 w-4.5" />
+            </span>
+          </div>
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-rose-700 tabular-nums">
             {needsAttention}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs font-semibold text-slate-500">متوسط التزام الموردين</div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+
+        <div
+          className={`rounded-2xl border border-slate-200/70 border-r-4 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+            avgOTIF >= 85
+              ? 'border-r-emerald-500'
+              : avgOTIF >= 65
+              ? 'border-r-amber-500'
+              : 'border-r-rose-500'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">متوسط التزام الموردين</div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <Gauge className="h-4.5 w-4.5" />
+            </span>
+          </div>
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {avgOTIF}%
           </div>
         </div>
@@ -62,12 +102,12 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
       {/* Vendor Scorecard Table */}
       <section
         aria-label="جدول تحليل أداء الموردين"
-        className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+        className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm"
       >
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-200/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900">تقييم أداء الموردين (OTIF)</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               يُرتب الجدول تلقائياً لعرض الموردين ذوي التأخيرات أو مشاكل الجودة في الأعلى لسرعة المتابعة.
             </p>
           </div>
@@ -76,16 +116,16 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
               type="button"
               onClick={onExportExcel}
               disabled={vendorKPIs.length === 0}
-              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200/80 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
+              <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               <span>تصدير Excel</span>
             </button>
             <button
               type="button"
               onClick={onExportPDF}
               disabled={vendorKPIs.length === 0}
-              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Printer className="h-3.5 w-3.5 shrink-0" />
               <span>تصدير تحليل PDF</span>
@@ -101,7 +141,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
           <div className="table-scroll overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-right">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[12px] font-semibold text-slate-600">
+                <tr className="border-b border-slate-200/80 bg-slate-50/80 text-[12px] font-semibold text-slate-600">
                   <th className="px-5 py-3">اسم المورد</th>
                   <th className="px-4 py-3 text-center whitespace-nowrap">إجمالي الأوامر</th>
                   <th className="px-4 py-3 text-center whitespace-nowrap">في الموعد / مكتمل</th>
@@ -149,16 +189,18 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                   return (
                     <tr
                       key={vendor.vendorName}
-                      className="bg-white transition-colors hover:bg-slate-50/80"
+                      className="odd:bg-white even:bg-slate-50/35 transition-colors hover:bg-slate-50/90"
                     >
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-5 py-3.5 align-middle">
                         <div className="font-bold text-slate-900">{vendor.vendorName}</div>
                         <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
                           {vendor.openPOs} مفتوح
                           <span className="mx-1.5" aria-hidden="true">
                             ·
                           </span>
-                          {resolvedPhone || 'لا يوجد رقم هاتف'}
+                          <span dir="ltr" className="inline-block">
+                            {resolvedPhone || 'لا يوجد رقم هاتف'}
+                          </span>
                         </div>
                       </td>
 
@@ -231,7 +273,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onInspectVendorOrders(vendor.vendorName)}
-                            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200/80 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                           >
                             <span>عرض الأوامر</span>
                             <ArrowUpLeft className="h-3.5 w-3.5" />
@@ -243,7 +285,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               title="مراسلة المورد عبر واتساب"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200/80 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
                             >
                               <MessageCircle className="h-3.5 w-3.5" />
                             </a>

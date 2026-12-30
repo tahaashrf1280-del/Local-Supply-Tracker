@@ -10,6 +10,9 @@ import {
   MessageCircle,
   Mail,
   UserCheck,
+  Building2,
+  Phone,
+  AlertCircle,
 } from 'lucide-react';
 import { PurchaseOrder, VendorContact } from '../types/supply';
 import { buildVendorDocKey } from '../services/vendorsService';
@@ -156,38 +159,61 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Compact Summary Strip */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs font-semibold text-slate-500">
-            إجمالي الموردين بالدليل
+    <div className="space-y-5">
+      {/* Elevated Summary Strip */}
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-slate-700 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">
+              إجمالي الموردين بالدليل
+            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Building2 className="h-4.5 w-4.5" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {vendors.length}
           </div>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-          <div className="text-xs font-semibold text-emerald-800">
-            موردون برقم واتساب
+
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-emerald-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">
+              موردون برقم واتساب
+            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <Phone className="h-4.5 w-4.5" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
             {withPhoneCount}
           </div>
         </div>
-        <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4">
-          <div className="text-xs font-semibold text-sky-900">
-            موردون ببريد إلكتروني
+
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-indigo-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">
+              موردون ببريد إلكتروني
+            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <Mail className="h-4.5 w-4.5" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-sky-800 tabular-nums">
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-indigo-700 tabular-nums">
             {withEmailCount}
           </div>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4">
-          <div className="text-xs font-semibold text-amber-900">
-            موردون بأوامر الشراء غير مسجلين
+
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-amber-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2">
+            <div className="text-xs font-semibold text-slate-500">
+              موردون بأوامر الشراء غير مسجلين
+            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <AlertCircle className="h-4.5 w-4.5" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-bold text-amber-800 tabular-nums">
+          <div className="mt-2.5 text-3xl font-bold tracking-tight text-amber-700 tabular-nums">
             {unmatchedOrderVendors.length}
           </div>
         </div>
@@ -195,7 +221,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
 
       {/* Unmatched Vendors Quick-Add Strip */}
       {unmatchedOrderVendors.length > 0 && (
-        <section className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-4">
+        <section className="rounded-2xl border border-amber-200/70 bg-amber-50/50 p-4 shadow-sm">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-xs font-bold text-amber-900">
@@ -232,9 +258,9 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
       {/* Main Directory Table Card */}
       <section
         aria-label="دليل هواتف وإيميلات الموردين"
-        className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+        className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm"
       >
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-200/70 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-bold text-slate-900">دليل الموردين</h2>
             <span className="text-xs text-slate-400" aria-hidden="true">
@@ -327,7 +353,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                   return (
                     <tr
                       key={vendor.id}
-                      className="bg-white transition-colors hover:bg-slate-50/80"
+                      className="odd:bg-white even:bg-slate-50/35 transition-colors hover:bg-slate-50/90"
                     >
                       <td className="px-4 py-3">
                         <div className="font-bold text-slate-900">
@@ -357,7 +383,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="فتح محادثة واتساب"
-                                className="inline-flex h-6 w-6 items-center justify-center rounded border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-200/80 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100"
                               >
                                 <MessageCircle className="h-3.5 w-3.5" />
                               </a>
@@ -377,7 +403,7 @@ export const VendorDirectoryView: React.FC<VendorDirectoryViewProps> = ({
                             <a
                               href={`mailto:${vendor.email}`}
                               title="إرسال بريد إلكتروني"
-                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-indigo-200/80 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100"
                             >
                               <Mail className="h-3.5 w-3.5" />
                             </a>

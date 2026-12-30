@@ -60,6 +60,7 @@ import {
   subscribeToUserVendors,
 } from './services/vendorsService';
 import { AuthScreen } from './components/AuthScreen';
+import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { KpiStrip } from './components/KpiStrip';
 import { TrackingTable } from './components/TrackingTable';
@@ -88,6 +89,7 @@ export default function App() {
   const [vendors, setVendors] = useState<VendorContact[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('tracking');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -145,6 +147,7 @@ export default function App() {
         setOrderToDelete(null);
         setIsOrderModalOpen(false);
         setIsResetModalOpen(false);
+        setIsMobileMenuOpen(false);
       }
     });
     return unsubscribe;
@@ -597,63 +600,65 @@ export default function App() {
     return <AuthScreen />;
   }
 
+  const pageTitle =
+    activeTab === 'tracking'
+      ? 'لوحة متابعة أوامر الشراء المحلية'
+      : activeTab === 'vendors'
+      ? 'تحليل أداء والتزام الموردين'
+      : activeTab === 'monthly'
+      ? 'تقرير أوامر الشراء الشهرية والقيمة'
+      : 'دليل هواتف وإيميلات الموردين';
+
+  const pageSubtitle =
+    activeTab === 'directory'
+      ? 'إدارة جهات الاتصال الخاصة بحسابك للربط التلقائي مع الواتساب والبريد في جدول أوامر الشراء'
+      : activeTab === 'monthly'
+      ? 'ملخص أوامر الشراء الصادرة خلال الشهر المحدد حسب تاريخ المستند (Document Date) مع القيمة الإجمالية بالجنيه'
+      : 'تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF';
+
   return (
     <>
-      <div className="min-h-screen bg-[#F4F6F9] text-slate-900 print:hidden">
-        <TopBar
+      <div className="flex min-h-screen bg-[#F4F6F9] text-slate-900 print:hidden">
+        <Sidebar
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          onFileSelected={handleFileSelected}
           userEmail={user.email ?? ''}
           onSignOut={handleSignOut}
+          overdueCount={kpis.overdueCount}
+          isMobileOpen={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
 
-        <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-          {/* Quiet contextual heading */}
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                {activeTab === 'tracking'
-                  ? 'لوحة متابعة أوامر الشراء المحلية'
-                  : activeTab === 'vendors'
-                  ? 'تحليل أداء والتزام الموردين'
-                  : activeTab === 'monthly'
-                  ? 'تقرير أوامر الشراء الشهرية والقيمة'
-                  : 'دليل هواتف وإيميلات الموردين'}
-              </h1>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {activeTab === 'directory'
-                  ? 'إدارة جهات الاتصال الخاصة بحسابك للربط التلقائي مع الواتساب والبريد في جدول أوامر الشراء'
-                  : activeTab === 'monthly'
-                  ? 'ملخص أوامر الشراء الصادرة خلال الشهر المحدد حسب تاريخ المستند (Document Date) مع القيمة الإجمالية بالجنيه'
-                  : 'تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF'}
-              </p>
-            </div>
-            <div className="text-xs font-medium text-slate-500">
-              {todayFormatted}
-            </div>
-          </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar
+            pageTitle={pageTitle}
+            pageSubtitle={pageSubtitle}
+            todayFormatted={todayFormatted}
+            onFileSelected={handleFileSelected}
+            onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+          />
 
-          {/* Top Dashboard KPI Cards */}
-          {activeTab !== 'directory' && activeTab !== 'monthly' && (
-            <KpiStrip
-              kpis={kpis}
-              onQuickFilter={handleQuickFilter}
-              openOnly={openOnly}
-              overdueOnly={overdueOnly}
-              dueSoonOnly={dueSoonOnly}
-              statusFilter={statusFilter}
-            />
-          )}
+          <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-7">
+            {/* Top Dashboard KPI Cards */}
+            {activeTab !== 'directory' && activeTab !== 'monthly' && (
+              <KpiStrip
+                kpis={kpis}
+                onQuickFilter={handleQuickFilter}
+                openOnly={openOnly}
+                overdueOnly={overdueOnly}
+                dueSoonOnly={dueSoonOnly}
+                statusFilter={statusFilter}
+              />
+            )}
 
-          {/* Active View */}
-          {ordersLoading ? (
-            <section className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-slate-500">
-              <Loader2 className="h-6 w-6 animate-spin text-slate-700" />
-              <p className="mt-3 text-xs font-semibold">
-                جارٍ تحميل أوامر الشراء الخاصة بحسابك...
-              </p>
-            </section>
+            {/* Active View */}
+            {ordersLoading ? (
+              <section className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/70 bg-white py-20 text-slate-500 shadow-sm">
+                <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+                <p className="mt-3 text-xs font-semibold">
+                  جارٍ تحميل أوامر الشراء الخاصة بحسابك...
+                </p>
+              </section>
           ) : activeTab === 'tracking' ? (
             <TrackingTable
               orders={filteredOrders}
@@ -766,11 +771,12 @@ export default function App() {
             />
           )}
 
-          {/* Quiet minimal footer */}
-          <footer className="border-t border-slate-200 pt-4 pb-2 text-center text-xs text-slate-400">
-            متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
-          </footer>
-        </main>
+            {/* Quiet minimal footer */}
+            <footer className="border-t border-slate-200/70 pt-4 pb-2 text-center text-xs text-slate-400">
+              متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
+            </footer>
+          </main>
+        </div>
 
         {/* Modals */}
       <OrderFormModal

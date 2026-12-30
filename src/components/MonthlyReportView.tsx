@@ -93,13 +93,13 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
   const hasActiveFilters = vendorFilter !== 'all' || plantFilter !== 'all';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Controls & Export Toolbar */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Month / Year selector */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
               <Calendar className="h-4 w-4" />
             </span>
 
@@ -155,9 +155,9 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
               type="button"
               onClick={onExportExcel}
               disabled={filteredOrders.length === 0}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200/80 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <FileSpreadsheet className="h-4 w-4 shrink-0" />
+              <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-600" />
               <span>تصدير تقرير الشهر Excel</span>
             </button>
             <button
@@ -250,15 +250,17 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       {/* 4 Summary KPI Cards */}
       <section
         aria-label="ملخص مؤشرات أوامر الشراء الشهرية"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
       >
         {/* Unique POs */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-slate-700 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2 text-xs font-semibold text-slate-500">
             <span>عدد أوامر الشراء</span>
-            <Package className="h-4 w-4 text-slate-400" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <Package className="h-4.5 w-4.5" />
+            </span>
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+          <div className="mt-2 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {kpis.uniquePOCount}
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
@@ -271,18 +273,20 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
         </div>
 
         {/* Total Value in EGP */}
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-emerald-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2 text-xs font-semibold text-slate-500">
             <span>إجمالي قيمة الأوامر بالجنيه</span>
-            <Banknote className="h-4 w-4 text-emerald-600" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <Banknote className="h-4.5 w-4.5" />
+            </span>
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-emerald-800 tabular-nums">
+            <span className="text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
               {formatMoney(kpis.totalValueEGP)}
             </span>
-            <span className="text-xs font-bold text-emerald-700">ج.م</span>
+            <span className="text-xs font-bold text-emerald-600">ج.م</span>
           </div>
-          <p className="mt-1 text-[11px] text-emerald-800/80">
+          <p className="mt-1 text-[11px] text-slate-500">
             {kpis.otherCurrencies.length > 0 ? (
               <span>
                 عملات أخرى:{' '}
@@ -301,13 +305,15 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
         </div>
 
         {/* Average PO Value */}
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-amber-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2 text-xs font-semibold text-slate-500">
             <span>متوسط قيمة الأمر</span>
-            <Calculator className="h-4 w-4 text-slate-400" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <Calculator className="h-4.5 w-4.5" />
+            </span>
           </div>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+            <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
               {formatMoney(kpis.averagePOValueEGP)}
             </span>
             <span className="text-xs font-semibold text-slate-500">ج.م</span>
@@ -318,28 +324,30 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
         </div>
 
         {/* Delivered / Closed % */}
-        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-sky-900">
+        <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-indigo-500 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex items-start justify-between gap-2 text-xs font-semibold text-slate-500">
             <span>نسبة ما تم توريده / إغلاقه</span>
-            <CheckCircle2 className="h-4 w-4 text-sky-600" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <CheckCircle2 className="h-4.5 w-4.5" />
+            </span>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold text-sky-800 tabular-nums">
+            <span className="text-3xl font-bold tracking-tight text-indigo-700 tabular-nums">
               {kpis.deliveredQtyPercent}%
             </span>
-            <span className="text-[11px] font-semibold text-sky-700">
+            <span className="text-[11px] font-semibold text-slate-500">
               من الكمية
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sky-100">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-sky-600 transition-all"
+              className="h-full rounded-full bg-indigo-600 transition-all"
               style={{ width: `${kpis.deliveredQtyPercent}%` }}
             />
           </div>
-          <p className="mt-1 text-[11px] text-sky-900/80">
+          <p className="mt-1.5 text-[11px] text-slate-500">
             بنود مغلقة:{' '}
-            <strong className="tabular-nums">
+            <strong className="text-slate-700 tabular-nums">
               {kpis.closedLinesCount}/{kpis.totalLines}
             </strong>{' '}
             ({kpis.closedLinesPercent}%)
@@ -348,8 +356,8 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
       </section>
 
       {/* Main Breakdown Table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+      <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 px-5 py-3.5">
           <div>
             <h2 className="text-sm font-bold text-slate-900">
               {viewMode === 'lines'

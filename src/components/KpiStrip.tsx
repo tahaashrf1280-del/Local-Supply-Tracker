@@ -31,25 +31,28 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     kpis.overallOTIF >= 85
       ? {
           text: 'text-emerald-700',
-          bar: 'bg-emerald-600',
+          bar: 'bg-emerald-500',
+          accent: 'border-r-emerald-500',
+          iconWrap: 'bg-emerald-50 text-emerald-600',
+          ring: 'hover:ring-emerald-200/80',
           label: 'أداء ممتاز',
-          border: 'border-emerald-200/80 hover:ring-emerald-300/60',
-          bg: 'bg-emerald-50/40',
         }
       : kpis.overallOTIF >= 65
       ? {
           text: 'text-amber-700',
           bar: 'bg-amber-500',
+          accent: 'border-r-amber-500',
+          iconWrap: 'bg-amber-50 text-amber-600',
+          ring: 'hover:ring-amber-200/80',
           label: 'يحتاج متابعة',
-          border: 'border-amber-200/80 hover:ring-amber-300/60',
-          bg: 'bg-amber-50/40',
         }
       : {
           text: 'text-rose-700',
-          bar: 'bg-rose-600',
+          bar: 'bg-rose-500',
+          accent: 'border-r-rose-500',
+          iconWrap: 'bg-rose-50 text-rose-600',
+          ring: 'hover:ring-rose-200/80',
           label: 'دون المستهدف',
-          border: 'border-rose-200/80 hover:ring-rose-300/60',
-          bg: 'bg-rose-50/40',
         };
 
   const isQCActive = statusFilter === 'تحت فحص الجودة';
@@ -65,132 +68,140 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   return (
     <section
       aria-label="مؤشرات الأداء الرئيسية"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4"
+      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
     >
-      {/* Total Open POs */}
+      {/* Total Open POs (Slate accent) */}
       <button
         type="button"
         onClick={() => onQuickFilter('open')}
         aria-pressed={openOnly}
-        className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-right transition-all duration-150 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/25 ${
+        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-r-4 border-r-slate-800 bg-white p-4 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${
           openOnly
-            ? 'border-slate-900 bg-slate-50 shadow-sm ring-2 ring-slate-900/15'
-            : 'border-slate-200 bg-white hover:border-slate-300 hover:ring-1 hover:ring-slate-200'
+            ? 'border-indigo-400/80 ring-2 ring-indigo-500/20'
+            : 'border-slate-200/70 hover:border-slate-300/80'
         }`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-700">
+        <div className="flex items-start justify-between gap-2.5">
+          <span className="text-xs font-semibold leading-snug text-slate-600">
             إجمالي أوامر الشراء المفتوحة
           </span>
-          <ClipboardList
-            className={`h-4 w-4 shrink-0 transition-colors ${
-              openOnly ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-700'
-            }`}
-          />
+          <span className="flex shrink-0 items-center justify-center rounded-xl bg-slate-100 p-2.5 text-slate-700 transition-colors group-hover:bg-slate-900 group-hover:text-white">
+            <ClipboardList className="h-4.5 w-4.5" />
+          </span>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+          <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {kpis.openPOs}
           </span>
-          <span className="text-xs font-medium text-slate-500 tabular-nums">
-            {openOnly ? 'مصفاة الآن · المفتوحة' : `من أصل ${kpis.totalPOs}`}
+          <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+            {openOnly ? 'مصفاة الآن' : `من أصل ${kpis.totalPOs}`}
           </span>
         </div>
       </button>
 
-      {/* Overdue Deliveries (Rose) */}
+      {/* Overdue Deliveries (Rose accent) */}
       <button
         type="button"
         onClick={() => onQuickFilter('overdue')}
         aria-pressed={overdueOnly}
-        className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-right transition-all duration-150 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
+        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-r-4 border-r-rose-500 bg-white p-4 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
           overdueOnly
-            ? 'border-rose-500 bg-rose-50 shadow-sm ring-2 ring-rose-500/20'
-            : kpis.overdueCount > 0
-            ? 'border-rose-200 bg-rose-50/50 hover:border-rose-300 hover:ring-1 hover:ring-rose-200'
-            : 'border-slate-200 bg-white hover:border-slate-300 hover:ring-1 hover:ring-slate-200'
+            ? 'border-rose-400/80 ring-2 ring-rose-500/20'
+            : 'border-slate-200/70 hover:border-rose-200'
         }`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-semibold text-rose-800">
+        <div className="flex items-start justify-between gap-2.5">
+          <span className="text-xs font-semibold leading-snug text-slate-600">
             توريدات متأخرة
           </span>
-          <AlertTriangle
-            className={`h-4 w-4 shrink-0 ${
-              kpis.overdueCount > 0 || overdueOnly ? 'text-rose-600' : 'text-slate-400'
-            }`}
-          />
+          <span className="flex shrink-0 items-center justify-center rounded-xl bg-rose-50 p-2.5 text-rose-600 transition-colors group-hover:bg-rose-600 group-hover:text-white">
+            <AlertTriangle className="h-4.5 w-4.5" />
+          </span>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold tracking-tight text-rose-700 tabular-nums sm:text-3xl">
+          <span
+            className={`text-3xl font-bold tracking-tight tabular-nums ${
+              kpis.overdueCount > 0 ? 'text-rose-700' : 'text-slate-900'
+            }`}
+          >
             {kpis.overdueCount}
           </span>
-          <span className="text-xs font-medium text-rose-700/80">
-            {overdueOnly ? 'مصفاة الآن' : kpis.overdueCount > 0 ? 'تتطلب متابعة عاجلة' : 'لا توجد تأخيرات'}
+          <span
+            className={`text-[11px] font-semibold ${
+              kpis.overdueCount > 0 ? 'text-rose-600' : 'text-slate-500'
+            }`}
+          >
+            {overdueOnly
+              ? 'مصفاة الآن'
+              : kpis.overdueCount > 0
+              ? 'متابعة عاجلة'
+              : 'لا توجد تأخيرات'}
           </span>
         </div>
       </button>
 
-      {/* Due Today / Within 48h (Amber) */}
+      {/* Due Today / Within 48h (Amber accent) */}
       <button
         type="button"
         onClick={() => onQuickFilter('dueSoon')}
         aria-pressed={dueSoonOnly}
-        className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-right transition-all duration-150 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30 ${
+        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-r-4 border-r-amber-500 bg-white p-4 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30 ${
           dueSoonOnly
-            ? 'border-amber-500 bg-amber-50 shadow-sm ring-2 ring-amber-500/20'
-            : kpis.dueSoonCount > 0
-            ? 'border-amber-200 bg-amber-50/50 hover:border-amber-300 hover:ring-1 hover:ring-amber-200'
-            : 'border-slate-200 bg-white hover:border-slate-300 hover:ring-1 hover:ring-slate-200'
+            ? 'border-amber-400/80 ring-2 ring-amber-500/20'
+            : 'border-slate-200/70 hover:border-amber-200'
         }`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-semibold text-amber-900">
+        <div className="flex items-start justify-between gap-2.5">
+          <span className="text-xs font-semibold leading-snug text-slate-600">
             مستحق اليوم / خلال 48 ساعة
           </span>
-          <Clock
-            className={`h-4 w-4 shrink-0 ${
-              kpis.dueSoonCount > 0 || dueSoonOnly ? 'text-amber-600' : 'text-slate-400'
-            }`}
-          />
+          <span className="flex shrink-0 items-center justify-center rounded-xl bg-amber-50 p-2.5 text-amber-600 transition-colors group-hover:bg-amber-500 group-hover:text-white">
+            <Clock className="h-4.5 w-4.5" />
+          </span>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold tracking-tight text-amber-800 tabular-nums sm:text-3xl">
+          <span
+            className={`text-3xl font-bold tracking-tight tabular-nums ${
+              kpis.dueSoonCount > 0 ? 'text-amber-700' : 'text-slate-900'
+            }`}
+          >
             {kpis.dueSoonCount}
           </span>
-          <span className="text-xs text-amber-800/80">
-            {dueSoonOnly ? 'مصفاة الآن' : kpis.dueSoonCount > 0 ? 'قريبة الاستحقاق' : 'جدول مستقر'}
+          <span className="text-[11px] font-medium text-amber-700/90">
+            {dueSoonOnly
+              ? 'مصفاة الآن'
+              : kpis.dueSoonCount > 0
+              ? 'قريبة الاستحقاق'
+              : 'جدول مستقر'}
           </span>
         </div>
       </button>
 
-      {/* Under QC Inspection (with clickable Rejected badge) */}
+      {/* Under QC Inspection (Indigo accent + clickable Rejected badge) */}
       <div
         role="button"
         tabIndex={0}
         onClick={() => onQuickFilter('qc')}
         onKeyDown={handleQCKeyDown}
         aria-pressed={isQCActive}
-        className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-right transition-all duration-150 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/25 ${
+        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-r-4 border-r-indigo-600 bg-white p-4 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${
           isQCActive
-            ? 'border-slate-900 bg-slate-100/90 shadow-sm ring-2 ring-slate-900/15'
+            ? 'border-indigo-400/80 ring-2 ring-indigo-500/20'
             : isRejectedActive
-            ? 'border-rose-400 bg-rose-50/70 shadow-sm ring-2 ring-rose-500/20'
-            : 'border-slate-200 bg-white hover:border-slate-300 hover:ring-1 hover:ring-slate-200'
+            ? 'border-rose-400/80 ring-2 ring-rose-500/20'
+            : 'border-slate-200/70 hover:border-indigo-200'
         }`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-700">
+        <div className="flex items-start justify-between gap-2.5">
+          <span className="text-xs font-semibold leading-snug text-slate-600">
             تحت فحص الجودة
           </span>
-          <ShieldCheck
-            className={`h-4 w-4 shrink-0 ${
-              isQCActive ? 'text-slate-900' : isRejectedActive ? 'text-rose-600' : 'text-slate-500'
-            }`}
-          />
+          <span className="flex shrink-0 items-center justify-center rounded-xl bg-indigo-50 p-2.5 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white">
+            <ShieldCheck className="h-4.5 w-4.5" />
+          </span>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+          <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {kpis.underQCCount}
           </span>
           {kpis.rejectedCount > 0 ? (
@@ -202,49 +213,55 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               }}
               aria-pressed={isRejectedActive}
               title="تصفية لعرض أوامر الشراء المرفوضة فقط"
-              className={`cursor-pointer whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
+              className={`cursor-pointer whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
                 isRejectedActive
                   ? 'border-rose-600 bg-rose-600 text-white'
-                  : 'border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100'
+                  : 'border-rose-200/70 bg-rose-50 text-rose-700 hover:bg-rose-100'
               }`}
             >
               مرفوض: <span className="tabular-nums">{kpis.rejectedCount}</span>
             </button>
           ) : (
-            <span className="text-xs text-slate-500">
+            <span className="text-[11px] font-medium text-indigo-700/80">
               {isQCActive ? 'مصفاة الآن' : 'بانتظار المطابقة'}
             </span>
           )}
         </div>
       </div>
 
-      {/* Overall OTIF % */}
+      {/* Overall OTIF % (Semantic accent) */}
       <button
         type="button"
         onClick={() => onQuickFilter('vendors')}
-        className={`group flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-right transition-all duration-150 hover:shadow-sm hover:ring-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 ${otifTone.border} ${otifTone.bg}`}
+        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/70 border-r-4 bg-white p-4 text-right shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${otifTone.accent} ${otifTone.ring}`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-700">
+        <div className="flex items-start justify-between gap-2.5">
+          <span className="text-xs font-semibold leading-snug text-slate-600">
             مؤشر الالتزام (OTIF)
           </span>
-          <TrendingUp className={`h-4 w-4 shrink-0 ${otifTone.text}`} />
+          <span
+            className={`flex shrink-0 items-center justify-center rounded-xl p-2.5 ${otifTone.iconWrap}`}
+          >
+            <TrendingUp className="h-4.5 w-4.5" />
+          </span>
         </div>
         <div className="mt-3">
           <div className="flex items-baseline justify-between gap-2">
             <span
-              className={`text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${otifTone.text}`}
+              className={`text-3xl font-bold tracking-tight tabular-nums ${otifTone.text}`}
             >
               {kpis.overallOTIF}%
             </span>
-            <span className={`text-xs font-semibold ${otifTone.text}`}>
+            <span className={`text-[11px] font-semibold ${otifTone.text}`}>
               {otifTone.label}
             </span>
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/80">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className={`h-full rounded-full transition-all duration-300 ${otifTone.bar}`}
-              style={{ width: `${Math.min(100, Math.max(0, kpis.overallOTIF))}%` }}
+              style={{
+                width: `${Math.min(100, Math.max(0, kpis.overallOTIF))}%`,
+              }}
             />
           </div>
         </div>
