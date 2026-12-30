@@ -7,6 +7,7 @@ import {
   Package,
   LogOut,
   X,
+  Trash2,
 } from 'lucide-react';
 import { ActiveTab } from '../types/supply';
 
@@ -16,6 +17,8 @@ interface SidebarProps {
   userEmail: string;
   onSignOut: () => void;
   overdueCount: number;
+  ordersCount: number;
+  onOpenClearOrdersModal: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -39,6 +42,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   userEmail,
   onSignOut,
   overdueCount,
+  ordersCount,
+  onOpenClearOrdersModal,
   isMobileOpen,
   onCloseMobile,
 }) => {
@@ -124,6 +129,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </nav>
+
+      {/* Clear Imported PO Data Action */}
+      <div className="px-3.5 pb-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            onCloseMobile();
+            onOpenClearOrdersModal();
+          }}
+          disabled={ordersCount === 0}
+          title={
+            ordersCount === 0
+              ? 'لا توجد أوامر شراء لمسحها حالياً'
+              : `مسح جميع أوامر الشراء المستوردة (${ordersCount} بند)`
+          }
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-300/90 transition-colors hover:bg-rose-500/15 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-rose-300/90"
+        >
+          <Trash2 className="h-3.5 w-3.5 shrink-0" />
+          <span>مسح أوامر الشراء</span>
+        </button>
+      </div>
 
       {/* Bottom User & Sign Out */}
       <div className="border-t border-slate-800 p-3.5">

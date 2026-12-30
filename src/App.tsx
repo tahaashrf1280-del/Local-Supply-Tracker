@@ -79,6 +79,7 @@ import { FollowUpModal } from './components/FollowUpModal';
 import { ImportPreviewModal } from './components/ImportPreviewModal';
 import { ImportSummaryModal } from './components/ImportSummaryModal';
 import { ResetDataModal } from './components/ResetDataModal';
+import { ClearOrdersModal } from './components/ClearOrdersModal';
 import { ProcurementChatWidget } from './components/ProcurementChatWidget';
 
 interface ToastState {
@@ -122,6 +123,7 @@ export default function App() {
   const [parsedImport, setParsedImport] = useState<ParsedExcelResult | null>(null);
   const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isClearOrdersModalOpen, setIsClearOrdersModalOpen] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<PurchaseOrder | null>(null);
 
   // Toast feedback
@@ -158,6 +160,7 @@ export default function App() {
         setOrderToDelete(null);
         setIsOrderModalOpen(false);
         setIsResetModalOpen(false);
+        setIsClearOrdersModalOpen(false);
         setIsMobileMenuOpen(false);
       }
     });
@@ -546,6 +549,23 @@ export default function App() {
     }
   };
 
+  const handleClearAllOrdersWithNotice = async () => {
+    if (!uid) return;
+    try {
+      await batchDeleteUserOrders(
+        uid,
+        orders.map((o) => o.id)
+      );
+      setOrders([]);
+      setEditingOrder(null);
+      setIsOrderModalOpen(false);
+      handleResetFilters();
+      showToast('تم مسح جميع أوامر الشراء بنجاح. يمكنك الآن رفع شيت SAP جديد.');
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
   const handleClearAll = async () => {
     if (!uid) return;
     try {
@@ -674,6 +694,8 @@ export default function App() {
           userEmail={user.email ?? ''}
           onSignOut={handleSignOut}
           overdueCount={kpis.overdueCount}
+          ordersCount={orders.length}
+          onOpenClearOrdersModal={() => setIsClearOrdersModalOpen(true)}
           isMobileOpen={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
@@ -886,6 +908,13 @@ export default function App() {
         onClose={() => setIsResetModalOpen(false)}
         onResetToSample={handleResetToSample}
         onClearAll={handleClearAll}
+      />
+
+      <ClearOrdersModal
+        isOpen={isClearOrdersModalOpen}
+        ordersCount={orders.length}
+        onClose={() => setIsClearOrdersModalOpen(false)}
+        onConfirmClear={handleClearAllOrdersWithNotice}
       />
 
       {/* Delete Confirmation Modal */}
