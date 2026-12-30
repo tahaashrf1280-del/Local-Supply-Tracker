@@ -24,6 +24,29 @@ export const PRODUCTION_LINE_OPTIONS: string[] = [
   'عام',
 ];
 
+export type ActivityLogType =
+  | 'اتصال'
+  | 'واتساب'
+  | 'إيميل'
+  | 'ملاحظة'
+  | 'تحديث SAP';
+
+export const ACTIVITY_LOG_TYPES: ActivityLogType[] = [
+  'ملاحظة',
+  'اتصال',
+  'واتساب',
+  'إيميل',
+  'تحديث SAP',
+];
+
+export interface ActivityLogEntry {
+  id: string;
+  text: string;
+  type: ActivityLogType;
+  createdAt: string; // ISO date string
+  author: string; // logged-in user email or system label
+}
+
 export interface PurchaseOrder {
   id: string;
   poNumber: string;
@@ -45,6 +68,7 @@ export interface PurchaseOrder {
   currency?: string; // Default EGP
   status: POStatus;
   notes: string;
+  activityLog?: ActivityLogEntry[];
   updatedAt: string;
 }
 

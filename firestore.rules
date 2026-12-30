@@ -53,7 +53,8 @@ service cloud.firestore {
         && data.updatedAt is string && data.updatedAt.size() <= 64
         && (!('documentDate' in data) || (data.documentDate is string && data.documentDate.size() <= 20))
         && (!('netValue' in data) || (data.netValue is number && data.netValue >= 0))
-        && (!('currency' in data) || (data.currency is string && data.currency.size() <= 10));
+        && (!('currency' in data) || (data.currency is string && data.currency.size() <= 10))
+        && (!('activityLog' in data) || (data.activityLog is list && data.activityLog.size() <= 100));
     }
 
     function isValidVendor(data, userId) {

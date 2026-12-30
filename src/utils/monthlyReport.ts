@@ -1,4 +1,9 @@
-import { ClosedPOItem, ImportSummary, PurchaseOrder } from '../types/supply';
+import {
+  ActivityLogEntry,
+  ClosedPOItem,
+  ImportSummary,
+  PurchaseOrder,
+} from '../types/supply';
 
 export interface MonthlyKPIs {
   uniquePOCount: number;
@@ -394,6 +399,10 @@ export function reconcileIncomingOrders(
       incomingRemaining !== existingRemaining ||
       incoming.deliveryDate !== existing.deliveryDate;
 
+    const preservedLog: ActivityLogEntry[] = Array.isArray(existing.activityLog)
+      ? [...existing.activityLog]
+      : [];
+
     if (wasOpen && isNowClosed) {
       closedCount += 1;
       closedOrders.push({
@@ -405,8 +414,33 @@ export function reconcileIncomingOrders(
         orderedQty: incoming.orderedQty,
         deliveredQty: incoming.deliveredQty,
       });
+      preservedLog.unshift({
+        id: `sap_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        text: `تم إغلاق البند بالكامل عبر تحديث SAP (${incoming.deliveredQty.toLocaleString('en-US')} / ${incoming.orderedQty.toLocaleString('en-US')})`,
+        type: 'تحديث SAP',
+        createdAt: new Date().toISOString(),
+        author: 'استيراد SAP',
+      });
     } else if (qtyOrDateChanged) {
       updatedCount += 1;
+      const changes: string[] = [];
+      if (incoming.deliveredQty !== existing.deliveredQty) {
+        changes.push(
+          `المورد: ${existing.deliveredQty.toLocaleString('en-US')} ← ${incoming.deliveredQty.toLocaleString('en-US')}`
+        );
+      }
+      if (incoming.deliveryDate !== existing.deliveryDate) {
+        changes.push(
+          `التسليم: ${existing.deliveryDate || '—'} ← ${incoming.deliveryDate || '—'}`
+        );
+      }
+      preservedLog.unshift({
+        id: `sap_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        text: `تحديث من شيت SAP${changes.length > 0 ? ` (${changes.join(' · ')})` : ''}`,
+        type: 'تحديث SAP',
+        createdAt: new Date().toISOString(),
+        author: 'استيراد SAP',
+      });
     } else {
       unchangedCount += 1;
     }
@@ -419,6 +453,7 @@ export function reconcileIncomingOrders(
       documentDate: finalDocumentDate,
       netValue: finalNetValue,
       currency: finalCurrency,
+      activityLog: preservedLog.slice(0, 100),
     };
   });
 

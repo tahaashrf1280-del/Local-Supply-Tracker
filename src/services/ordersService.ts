@@ -11,7 +11,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { POStatus, PurchaseOrder } from '../types/supply';
+import {
+  ACTIVITY_LOG_TYPES,
+  ActivityLogEntry,
+  ActivityLogType,
+  POStatus,
+  PurchaseOrder,
+} from '../types/supply';
 
 export enum OperationType {
   CREATE = 'create',
@@ -101,6 +107,37 @@ function getOrdersCollectionPath(uid: string): string {
   return `users/${uid}/orders`;
 }
 
+const MAX_ACTIVITY_LOG_ENTRIES = 100;
+
+function sanitizeActivityLog(raw: unknown): ActivityLogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const validTypes = new Set<string>(ACTIVITY_LOG_TYPES);
+  const cleaned: ActivityLogEntry[] = [];
+
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const text = String(obj.text ?? '').trim().slice(0, 600);
+    if (!text) continue;
+    const rawType = String(obj.type ?? 'ملاحظة');
+    const type: ActivityLogType = validTypes.has(rawType)
+      ? (rawType as ActivityLogType)
+      : 'ملاحظة';
+    cleaned.push({
+      id: String(obj.id ?? `log_${Date.now()}_${cleaned.length}`).slice(0, 80),
+      text,
+      type,
+      createdAt: String(obj.createdAt ?? new Date().toISOString()).slice(0, 64),
+      author: String(obj.author ?? '').trim().slice(0, 160),
+    });
+  }
+
+  // Keep most recent entries bounded so Firestore documents stay compact
+  return cleaned
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX_ACTIVITY_LOG_ENTRIES);
+}
+
 /**
  * Removes undefined optional keys and clamps numeric/string values before writing to Firestore.
  */
@@ -146,6 +183,9 @@ function sanitizeOrderPayload(order: PurchaseOrder, uid: string): Record<string,
   }
   if (order.currency && order.currency.trim() !== '') {
     payload.currency = order.currency.trim().toUpperCase().slice(0, 10);
+  }
+  if (Array.isArray(order.activityLog) && order.activityLog.length > 0) {
+    payload.activityLog = sanitizeActivityLog(order.activityLog);
   }
 
   return payload;
@@ -211,6 +251,7 @@ export function subscribeToUserOrders(
           currency: data.currency ? String(data.currency).toUpperCase() : undefined,
           status: (data.status as POStatus) || 'تم إصدار PO',
           notes: String(data.notes ?? ''),
+          activityLog: sanitizeActivityLog(data.activityLog),
           updatedAt: String(data.updatedAt ?? new Date().toISOString()),
         };
       });
@@ -255,6 +296,26 @@ export async function updateUserOrderStatus(
       remainingQty,
       updatedAt: new Date().toISOString(),
     });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+export async function appendOrderActivityLog(
+  uid: string,
+  orderId: string,
+  existingLog: ActivityLogEntry[] | undefined,
+  entry: ActivityLogEntry
+): Promise<ActivityLogEntry[]> {
+  const colPath = getOrdersCollectionPath(uid);
+  const docPath = `${colPath}/${orderId}`;
+  const nextLog = sanitizeActivityLog([entry, ...(existingLog ?? [])]);
+  try {
+    await updateDoc(doc(db, colPath, orderId), {
+      activityLog: nextLog,
+      updatedAt: new Date().toISOString(),
+    });
+    return nextLog;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, docPath);
   }

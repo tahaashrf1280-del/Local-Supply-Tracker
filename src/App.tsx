@@ -8,6 +8,8 @@ import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { CheckCircle2, AlertCircle, X, Trash2, Loader2 } from 'lucide-react';
 import {
   ActiveTab,
+  ActivityLogEntry,
+  ActivityLogType,
   ImportSummary,
   POStatus,
   PRODUCTION_LINE_OPTIONS,
@@ -42,6 +44,7 @@ import {
 } from './utils/excel';
 import { auth } from './firebase';
 import {
+  appendOrderActivityLog,
   batchDeleteUserOrders,
   batchReplaceUserOrders,
   batchUpsertUserOrders,
@@ -53,6 +56,7 @@ import {
   testFirestoreConnection,
   updateUserOrderStatus,
 } from './services/ordersService';
+import { resolveOrderContact } from './utils/vendorMatching';
 import {
   batchUpsertUserVendors,
   deleteUserVendor,
@@ -71,6 +75,7 @@ import { MonthlyReportView, MonthlyViewMode } from './components/MonthlyReportVi
 import { MonthlyPrintReport } from './components/MonthlyPrintReport';
 import { PrintReport } from './components/PrintReport';
 import { OrderFormModal } from './components/OrderFormModal';
+import { FollowUpModal } from './components/FollowUpModal';
 import { ImportPreviewModal } from './components/ImportPreviewModal';
 import { ImportSummaryModal } from './components/ImportSummaryModal';
 import { ResetDataModal } from './components/ResetDataModal';
@@ -109,6 +114,11 @@ export default function App() {
   // Modals
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null);
+  const [followUpModal, setFollowUpModal] = useState<{
+    order: PurchaseOrder;
+    mode: 'whatsapp' | 'email';
+    contact: { phone: string; email: string; contactPerson?: string };
+  } | null>(null);
   const [parsedImport, setParsedImport] = useState<ParsedExcelResult | null>(null);
   const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
@@ -144,6 +154,7 @@ export default function App() {
         setParsedImport(null);
         setImportSummary(null);
         setEditingOrder(null);
+        setFollowUpModal(null);
         setOrderToDelete(null);
         setIsOrderModalOpen(false);
         setIsResetModalOpen(false);
@@ -468,6 +479,44 @@ export default function App() {
     }
   };
 
+  const handleAddActivityLog = async (
+    orderId: string,
+    text: string,
+    type: ActivityLogType
+  ) => {
+    if (!uid) return;
+    const target = orders.find((o) => o.id === orderId);
+    const entry: ActivityLogEntry = {
+      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      text: text.trim(),
+      type,
+      createdAt: new Date().toISOString(),
+      author: user?.email ?? '',
+    };
+    try {
+      await appendOrderActivityLog(uid, orderId, target?.activityLog, entry);
+      if (type !== 'واتساب' && type !== 'إيميل') {
+        showToast('تم إضافة الملاحظة إلى سجل المتابعة الزمني.');
+      }
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
+  const handleLogFollowUp = (order: PurchaseOrder, channel: 'whatsapp' | 'email') => {
+    const type: ActivityLogType = channel === 'whatsapp' ? 'واتساب' : 'إيميل';
+    const text =
+      channel === 'whatsapp'
+        ? 'تم فتح محادثة واتساب برسالة متابعة ذكية للمورد'
+        : 'تم فتح رسالة بريد إلكتروني ذكية لمتابعة المورد';
+    void handleAddActivityLog(order.id, text, type);
+    showToast(
+      channel === 'whatsapp'
+        ? `تم تسجيل متابعة واتساب في سجل أمر الشراء ${order.poNumber}.`
+        : `تم تسجيل متابعة بريد إلكتروني في سجل أمر الشراء ${order.poNumber}.`
+    );
+  };
+
   const handleConfirmDelete = async () => {
     if (!orderToDelete || !uid) return;
     const poNum = orderToDelete.poNumber;
@@ -710,7 +759,10 @@ export default function App() {
               onExportPDF={handleExportPDF}
               onOpenResetDialog={() => setIsResetModalOpen(true)}
               onLoadSampleOrders={handleResetToSample}
-              onCopySuccess={(msg) => showToast(msg, 'success')}
+              onLogFollowUp={handleLogFollowUp}
+              onOpenFollowUpModal={(order, mode, contact) =>
+                setFollowUpModal({ order, mode, contact })
+              }
             />
           ) : activeTab === 'vendors' ? (
             <VendorKPIsView
@@ -781,12 +833,41 @@ export default function App() {
         {/* Modals */}
       <OrderFormModal
         isOpen={isOrderModalOpen}
-        editingOrder={editingOrder}
+        editingOrder={
+          editingOrder
+            ? orders.find((o) => o.id === editingOrder.id) ?? editingOrder
+            : null
+        }
         onClose={() => {
           setIsOrderModalOpen(false);
           setEditingOrder(null);
         }}
         onSave={handleSaveOrder}
+        resolvedContact={
+          editingOrder
+            ? resolveOrderContact(
+                orders.find((o) => o.id === editingOrder.id) ?? editingOrder,
+                vendors
+              )
+            : undefined
+        }
+        onAddActivityLog={handleAddActivityLog}
+        onLogFollowUp={handleLogFollowUp}
+        onOpenFollowUpModal={(order, mode, contact) =>
+          setFollowUpModal({ order, mode, contact })
+        }
+        onCopySuccess={(msg) => showToast(msg, 'success')}
+      />
+
+      <FollowUpModal
+        order={followUpModal?.order ?? null}
+        mode={followUpModal?.mode ?? 'whatsapp'}
+        phone={followUpModal?.contact.phone ?? ''}
+        email={followUpModal?.contact.email ?? ''}
+        contactPerson={followUpModal?.contact.contactPerson}
+        onClose={() => setFollowUpModal(null)}
+        onCopied={(msg) => showToast(msg, 'success')}
+        onSentLog={handleLogFollowUp}
       />
 
       <ImportPreviewModal

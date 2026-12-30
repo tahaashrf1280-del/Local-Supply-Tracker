@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   Printer,
   Layers,
+  MessageSquareText,
 } from 'lucide-react';
 import {
   POStatus,
@@ -23,8 +24,9 @@ import {
   VendorContact,
 } from '../types/supply';
 import {
-  buildEmailFollowUpTemplate,
+  buildMailtoUrl,
   buildWhatsAppUrl,
+  cleanPhoneForWhatsApp,
   formatDueBadgeText,
   getCompletionPercent,
   isOrderOverdue,
@@ -60,7 +62,12 @@ interface TrackingTableProps {
   onExportPDF: () => void;
   onOpenResetDialog: () => void;
   onLoadSampleOrders: () => void;
-  onCopySuccess: (message: string) => void;
+  onLogFollowUp: (order: PurchaseOrder, channel: 'whatsapp' | 'email') => void;
+  onOpenFollowUpModal: (
+    order: PurchaseOrder,
+    mode: 'whatsapp' | 'email',
+    contact: { phone: string; email: string; contactPerson?: string }
+  ) => void;
 }
 
 const STATUS_SELECT_STYLES: Record<POStatus, string> = {
@@ -101,9 +108,10 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
   onExportPDF,
   onOpenResetDialog,
   onLoadSampleOrders,
-  onCopySuccess,
+  onLogFollowUp,
+  onOpenFollowUpModal,
 }) => {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sentEmailId, setSentEmailId] = useState<string | null>(null);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
@@ -114,33 +122,11 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
     overdueOnly ||
     dueSoonOnly;
 
-  const handleCopyEmail = async (
-    order: PurchaseOrder,
-    resolvedEmail: string,
-    contactPerson: string
-  ) => {
-    const text = buildEmailFollowUpTemplate(order, resolvedEmail, contactPerson);
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
-    setCopiedId(order.id);
-    onCopySuccess(
-      resolvedEmail
-        ? `تم نسخ نموذج البريد (${resolvedEmail}) لأمر الشراء ${order.poNumber}`
-        : `تم نسخ نموذج البريد لأمر الشراء ${order.poNumber}`
-    );
+  const markEmailSentFeedback = (orderId: string) => {
+    setSentEmailId(orderId);
     window.setTimeout(() => {
-      setCopiedId((prev) => (prev === order.id ? null : prev));
-    }, 2000);
+      setSentEmailId((prev) => (prev === orderId ? null : prev));
+    }, 1800);
   };
 
   return (
@@ -401,8 +387,11 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                   const overdue = isOrderOverdue(order);
                   const percent = getCompletionPercent(order);
                   const dueMeta = formatDueBadgeText(order);
-                  const isCopied = copiedId === order.id;
+                  const isEmailMarked = sentEmailId === order.id;
                   const contact = resolveOrderContact(order, vendors);
+                  const hasPhone = Boolean(cleanPhoneForWhatsApp(contact.phone));
+                  const hasEmail = Boolean(contact.email.trim());
+                  const logCount = order.activityLog?.length ?? 0;
 
                   const progressBarColor =
                     order.status === 'مرفوض'
@@ -567,59 +556,99 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                         </select>
                       </td>
 
-                      {/* Compact Circular Follow-Up Icon Buttons (WhatsApp & Email) */}
+                      {/* Compact Circular Smart Follow-Up Icon Buttons (WhatsApp & Email) */}
                       <td className="px-2.5 py-3 align-middle whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
-                          <a
-                            href={buildWhatsAppUrl(order, contact.phone)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="متابعة عبر واتساب"
-                            title={
-                              contact.phone
-                                ? `واتساب (${contact.phone})`
-                                : 'متابعة عبر واتساب (بدون رقم مسجل)'
-                            }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-50 text-emerald-700 transition-all hover:border-emerald-600 hover:bg-emerald-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                          </a>
+                          {hasPhone ? (
+                            <a
+                              href={buildWhatsAppUrl(order, contact.phone, contact.contactPerson)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => onLogFollowUp(order, 'whatsapp')}
+                              aria-label="متابعة عبر واتساب برسالة ذكية"
+                              title={`إرسال رسالة واتساب ذكية (${contact.phone})`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-50 text-emerald-700 transition-all hover:border-emerald-600 hover:bg-emerald-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenFollowUpModal(order, 'whatsapp', {
+                                  phone: contact.phone,
+                                  email: contact.email,
+                                  contactPerson: contact.contactPerson,
+                                })
+                              }
+                              aria-label="عرض ونسخ رسالة واتساب الذكية"
+                              title="بدون رقم مسجل — اضغط لعرض ونسخ رسالة واتساب الجاهزة"
+                              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-dashed border-emerald-300 bg-emerald-50/70 text-emerald-700 transition-all hover:border-emerald-600 hover:bg-emerald-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                            </button>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleCopyEmail(order, contact.email, contact.contactPerson)
-                            }
-                            aria-label="نسخ بريد المتابعة"
-                            title={
-                              isCopied
-                                ? 'تم نسخ نموذج البريد!'
-                                : contact.email
-                                ? `نسخ قالب البريد (${contact.email})`
-                                : 'نسخ قالب بريد المتابعة'
-                            }
-                            className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${
-                              isCopied
-                                ? 'border-emerald-600 bg-emerald-600 text-white'
-                                : 'border-indigo-200/70 bg-indigo-50 text-indigo-700 hover:border-indigo-600 hover:bg-indigo-600 hover:text-white'
-                            }`}
-                          >
-                            {isCopied ? (
-                              <Check className="h-3.5 w-3.5" />
-                            ) : (
+                          {hasEmail ? (
+                            <a
+                              href={buildMailtoUrl(order, contact.email, contact.contactPerson)}
+                              onClick={() => {
+                                onLogFollowUp(order, 'email');
+                                markEmailSentFeedback(order.id);
+                              }}
+                              aria-label="إرسال بريد متابعة ذكي"
+                              title={`إرسال بريد إلكتروني ذكي (${contact.email})`}
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${
+                                isEmailMarked
+                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  : 'border-indigo-200/70 bg-indigo-50 text-indigo-700 hover:border-indigo-600 hover:bg-indigo-600 hover:text-white'
+                              }`}
+                            >
+                              {isEmailMarked ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Mail className="h-3.5 w-3.5" />
+                              )}
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenFollowUpModal(order, 'email', {
+                                  phone: contact.phone,
+                                  email: contact.email,
+                                  contactPerson: contact.contactPerson,
+                                })
+                              }
+                              aria-label="عرض ونسخ رسالة بريد المتابعة الذكية"
+                              title="بدون بريد مسجل — اضغط لعرض ونسخ رسالة البريد الجاهزة"
+                              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-dashed border-indigo-300 bg-indigo-50/70 text-indigo-700 transition-all hover:border-indigo-600 hover:bg-indigo-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
+                            >
                               <Mail className="h-3.5 w-3.5" />
-                            )}
-                          </button>
+                            </button>
+                          )}
                         </div>
                       </td>
 
-                      {/* Edit / Delete */}
+                      {/* Edit / Timeline Indicator / Delete */}
                       <td className="px-2.5 py-3 align-middle whitespace-nowrap">
                         <div className="flex items-center justify-center gap-0.5">
+                          {logCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => onEditOrder(order)}
+                              title={`سجل المتابعة: ${logCount} ${logCount === 1 ? 'ملاحظة' : logCount === 2 ? 'ملاحظتان' : 'ملاحظات'} — اضغط للعرض`}
+                              aria-label={`عرض سجل المتابعة (${logCount})`}
+                              className="inline-flex h-7 cursor-pointer items-center gap-0.5 rounded-md border border-indigo-200/70 bg-indigo-50 px-1.5 text-[10.5px] font-bold text-indigo-700 transition-colors hover:bg-indigo-100 tabular-nums"
+                            >
+                              <MessageSquareText className="h-3 w-3 shrink-0" />
+                              <span>{logCount}</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => onEditOrder(order)}
-                            title="تعديل أمر الشراء"
+                            title="تعديل أمر الشراء وعرض سجل المتابعة"
                             aria-label={`تعديل أمر الشراء ${order.poNumber}`}
                             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20"
                           >

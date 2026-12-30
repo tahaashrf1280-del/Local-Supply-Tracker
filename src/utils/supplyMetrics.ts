@@ -186,34 +186,121 @@ export function cleanPhoneForWhatsApp(phone: string): string {
   return digits;
 }
 
-export function buildWhatsAppUrl(
-  order: PurchaseOrder,
-  phoneOverride?: string
-): string {
-  const phone = cleanPhoneForWhatsApp(phoneOverride || order.vendorPhone);
-  const remaining = Math.max(0, order.orderedQty - order.deliveredQty);
-  const qtyText =
-    remaining > 0 && order.deliveredQty > 0
-      ? `${remaining.toLocaleString('en-US')} وحدة (المتبقي من أصل ${order.orderedQty.toLocaleString('en-US')})`
-      : `${order.orderedQty.toLocaleString('en-US')} وحدة`;
+export interface SmartFollowUpPayload {
+  subject: string;
+  body: string;
+  shortMessage: string;
+  tone: 'overdue' | 'soon' | 'normal';
+  daysOverdue: number;
+  remainingQty: number;
+}
 
-  const message = [
-    `السلام عليكم ورحمة الله وبركاته،`,
-    `السادة / ${order.vendorName}`,
-    ``,
-    `تحية طيبة من إدارة المشتريات والمتابعة، نرجو إفادتنا بتحديث عاجل حول موقف التوريد الخاص بأمر الشراء التالي:`,
-    `• رقم أمر الشراء (PO): ${order.poNumber}`,
+export function buildSmartFollowUpMessage(
+  order: PurchaseOrder,
+  contactPerson?: string
+): SmartFollowUpPayload {
+  const remainingQty =
+    typeof order.remainingQty === 'number' && Number.isFinite(order.remainingQty)
+      ? Math.max(0, order.remainingQty)
+      : Math.max(0, order.orderedQty - order.deliveredQty);
+
+  const diffDays = getDaysDifferenceFromToday(order.deliveryDate);
+  const overdue = isOrderOverdue(order);
+  const dueSoon = isOrderDueSoon(order);
+  const daysOverdue = overdue && diffDays !== null ? Math.abs(diffDays) : 0;
+  const tone: 'overdue' | 'soon' | 'normal' = overdue
+    ? 'overdue'
+    : dueSoon
+    ? 'soon'
+    : 'normal';
+
+  const itemPart = order.itemNumber ? ` (بند ${order.itemNumber})` : '';
+  const greeting = contactPerson
+    ? `السادة / ${order.vendorName} — عناية أ/ ${contactPerson} المحترمين،`
+    : `السادة / ${order.vendorName} المحترمين،`;
+
+  const daysText =
+    daysOverdue === 1
+      ? 'يوم واحد'
+      : daysOverdue === 2
+      ? 'يومين'
+      : `${daysOverdue} أيام`;
+
+  const openingLine =
+    tone === 'overdue'
+      ? `تحية طيبة، نرجو إفادتنا عاجلاً بموقف توريد أمر الشراء رقم ${order.poNumber}${itemPart} المتأخر منذ ${daysText} عن موعد التسليم المقرر (${order.deliveryDate})، والمتبقي منه كمية ${remainingQty.toLocaleString('en-US')} وحدة، نظراً لأهميته القصوى لخطة الإنتاج.`
+      : tone === 'soon'
+      ? `تحية طيبة، نود التذكير الودي بقرب موعد تسليم أمر الشراء رقم ${order.poNumber}${itemPart} المقرر بتاريخ ${order.deliveryDate}، وتأكيد جاهزية شحن الكمية المتبقية (${remainingQty.toLocaleString('en-US')} وحدة) وفقاً للجدول المتفق عليه.`
+      : `تحية طيبة، نرجو إفادتنا بآخر مستجدات موقف توريد أمر الشراء رقم ${order.poNumber}${itemPart} المقرر تسليمه بتاريخ ${order.deliveryDate}، وتأكيد التزامكم بالموعد للكمية المتبقية (${remainingQty.toLocaleString('en-US')} وحدة).`;
+
+  const closingLine =
+    tone === 'overdue'
+      ? `نرجو تأكيد موعد الشحن أو وصول السيارة للمصنع في أقرب وقت لتجنب أي تأثير على خط إنتاج (${order.productionLine}).`
+      : tone === 'soon'
+      ? `نرجو تأكيد موعد الوصول المتوقع لبوابة الاستلام لإتمام ترتيبات الاستلام والفحص (${order.productionLine}).`
+      : `شاكرين حسن تعاونكم ودعمكم المستمر لخطة إنتاج (${order.productionLine}).`;
+
+  const detailsLines = [
+    `• رقم أمر الشراء (PO): ${order.poNumber}${itemPart}`,
     `• الصنف: ${order.materialDesc} (${order.materialCode})`,
-    `• الكمية المطلوبة: ${qtyText}`,
-    `• تاريخ التسليم المقرر: ${order.deliveryDate}`,
+    `• الكمية المتبقية: ${remainingQty.toLocaleString('en-US')} من أصل ${order.orderedQty.toLocaleString('en-US')} وحدة`,
+    `• تاريخ التسليم المقرر: ${order.deliveryDate}${tone === 'overdue' ? ` (متأخر ${daysText})` : ''}`,
     `• الحالة الحالية لدينا: ${order.status}`,
+  ];
+
+  const subjectPrefix =
+    tone === 'overdue'
+      ? `[عاجل - متأخر ${daysText}] `
+      : tone === 'soon'
+      ? `[تذكير استحقاق قريب] `
+      : '';
+  const subject = `${subjectPrefix}متابعة توريد أمر شراء رقم ${order.poNumber}${itemPart} - ${order.materialDesc}`;
+
+  const body = [
+    greeting,
+    openingLine,
     ``,
-    `نرجو تأكيد موعد الشحن أو وصول السيارة للمصنع في أقرب وقت لتجنب توقف خط الإنتاج (${order.productionLine}).`,
+    ...detailsLines,
+    ``,
+    closingLine,
+    `وتفضلوا بقبول فائق الاحترام والتقدير،`,
+    `إدارة المشتريات المحلية وسلاسل الإمداد`,
+  ].join('\n');
+
+  const shortMessage = [
+    `السلام عليكم ورحمة الله وبركاته،`,
+    greeting,
+    ``,
+    openingLine,
+    ``,
+    ...detailsLines,
+    ``,
+    closingLine,
     `شاكرين حسن تعاونكم.`,
   ].join('\n');
 
-  const encoded = encodeURIComponent(message);
+  return { subject, body, shortMessage, tone, daysOverdue, remainingQty };
+}
+
+export function buildWhatsAppUrl(
+  order: PurchaseOrder,
+  phoneOverride?: string,
+  contactPerson?: string
+): string {
+  const phone = cleanPhoneForWhatsApp(phoneOverride || order.vendorPhone);
+  const { shortMessage } = buildSmartFollowUpMessage(order, contactPerson);
+  const encoded = encodeURIComponent(shortMessage);
   return phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+export function buildMailtoUrl(
+  order: PurchaseOrder,
+  emailOverride?: string,
+  contactPerson?: string
+): string {
+  const recipientEmail = (emailOverride || order.vendorEmail || '').trim();
+  const { subject, body } = buildSmartFollowUpMessage(order, contactPerson);
+  return `mailto:${recipientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export function buildEmailFollowUpTemplate(
@@ -222,36 +309,13 @@ export function buildEmailFollowUpTemplate(
   contactPerson?: string
 ): string {
   const recipientEmail = (emailOverride || order.vendorEmail || '').trim();
-  const remaining = Math.max(0, order.orderedQty - order.deliveredQty);
-  const isOverdue = isOrderOverdue(order);
-  const urgencyLabel = isOverdue ? 'عاجل - متأخر عن الموعد' : 'متابعة توريد';
-  const greeting = contactPerson
-    ? `السادة / ${order.vendorName} (عناية أ/ ${contactPerson}) المحترمين،`
-    : `السادة / ${order.vendorName} المحترمين،`;
+  const { subject, body } = buildSmartFollowUpMessage(order, contactPerson);
 
   return [
     ...(recipientEmail ? [`إلى: ${recipientEmail}`] : []),
-    `الموضوع: [${urgencyLabel}] متابعة أمر شراء رقم ${order.poNumber} - ${order.materialDesc}`,
+    `الموضوع: ${subject}`,
     ``,
-    greeting,
-    `تحية طيبة وبعد،`,
-    ``,
-    `بالإشارة إلى أمر الشراء الصادر من نظام SAP رقم (${order.poNumber}) الخاص بخط إنتاج (${order.productionLine})، نود الاستفسار عن الموقف التنفيذي وموعد التسليم المؤكد للبنود التالية:`,
-    ``,
-    `- كود الخامة: ${order.materialCode}`,
-    `- وصف الصنف: ${order.materialDesc}`,
-    `- الكمية المطلوبة: ${order.orderedQty.toLocaleString('en-US')} وحدة`,
-    `- الكمية الموردة حتى الآن: ${order.deliveredQty.toLocaleString('en-US')} وحدة`,
-    `- الكمية المتبقية: ${remaining.toLocaleString('en-US')} وحدة`,
-    `- تاريخ التسليم المتفق عليه: ${order.deliveryDate}`,
-    `- الحالة الحالية: ${order.status}`,
-    ``,
-    isOverdue
-      ? `نحيطكم علماً بأن الطلب متجاوز لموعد التسليم المقرر، ونرجو موافاتنا بخطاب تأكيد فوري لموعد الشحن وتفاصيل السيارة لتفادي أي تأثير على خطة الإنتاج.`
-      : `نرجو تأكيد جاهزية الشحنة وموعد الوصول المقدر لبوابة الاستلام لإتمام الترتيبات المخزنية وفحص الجودة.`,
-    ``,
-    `وتفضلوا بقبول فائق الاحترام والتقدير،`,
-    `إدارة المشتريات المحلية وسلاسل الإمداد`,
+    body,
   ].join('\n');
 }
 
