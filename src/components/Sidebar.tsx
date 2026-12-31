@@ -8,6 +8,7 @@ import {
   LogOut,
   X,
   Trash2,
+  HardDriveDownload,
 } from 'lucide-react';
 import { ActiveTab } from '../types/supply';
 
@@ -18,6 +19,7 @@ interface SidebarProps {
   onSignOut: () => void;
   overdueCount: number;
   ordersCount: number;
+  onOpenBackupModal: () => void;
   onOpenClearOrdersModal: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
@@ -43,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSignOut,
   overdueCount,
   ordersCount,
+  onOpenBackupModal,
   onOpenClearOrdersModal,
   isMobileOpen,
   onCloseMobile,
@@ -130,8 +133,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* Clear Imported PO Data Action */}
-      <div className="px-3.5 pb-2.5">
+      {/* Backup & Clear Imported PO Data Actions */}
+      <div className="space-y-1.5 px-3.5 pb-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            onCloseMobile();
+            onOpenBackupModal();
+          }}
+          title="تحميل نسخة احتياطية كاملة أو استعادة البيانات من ملف JSON"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-200 transition-colors hover:bg-indigo-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/40"
+        >
+          <HardDriveDownload className="h-3.5 w-3.5 shrink-0" />
+          <span>النسخ الاحتياطي</span>
+        </button>
+
         <button
           type="button"
           onClick={() => {

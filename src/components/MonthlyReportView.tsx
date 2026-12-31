@@ -16,6 +16,7 @@ import {
 import { PurchaseOrder } from '../types/supply';
 import {
   MonthlyKPIs,
+  MonthlyTrendPoint,
   MonthlyVendorSummary,
   formatMonthLabelArabic,
   getCurrentYearMonth,
@@ -25,6 +26,7 @@ import {
   isOrderClosed,
   shiftYearMonth,
 } from '../utils/monthlyReport';
+import { MonthlyTrendChart } from './MonthlyTrendChart';
 
 export type MonthlyViewMode = 'lines' | 'vendors';
 
@@ -42,6 +44,7 @@ interface MonthlyReportViewProps {
   kpis: MonthlyKPIs;
   vendorSummaries: MonthlyVendorSummary[];
   availableMonths: string[];
+  monthlyTrends: MonthlyTrendPoint[];
   onExportExcel: () => void;
   onExportPDF: () => void;
 }
@@ -67,6 +70,7 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
   kpis,
   vendorSummaries,
   availableMonths,
+  monthlyTrends,
   onExportExcel,
   onExportPDF,
 }) => {
@@ -354,6 +358,13 @@ export const MonthlyReportView: React.FC<MonthlyReportViewProps> = ({
           </p>
         </div>
       </section>
+
+      {/* Month-over-Month Performance Trend (Last 6 Months) */}
+      <MonthlyTrendChart
+        trends={monthlyTrends}
+        selectedMonth={selectedMonth}
+        onSelectMonth={onMonthChange}
+      />
 
       {/* Main Breakdown Table */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">

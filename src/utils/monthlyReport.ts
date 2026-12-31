@@ -4,6 +4,7 @@ import {
   ImportSummary,
   PurchaseOrder,
 } from '../types/supply';
+import { getDaysDifferenceFromToday, isOrderDeliveredInFull } from './supplyMetrics';
 
 export interface MonthlyKPIs {
   uniquePOCount: number;
@@ -29,6 +30,16 @@ export interface MonthlyVendorSummary {
   totalValueEGP: number;
   otherCurrencies: Array<{ currency: string; total: number }>;
   deliveryPercent: number;
+}
+
+export interface MonthlyTrendPoint {
+  yearMonth: string;
+  label: string;
+  shortLabel: string;
+  uniquePOCount: number;
+  totalLines: number;
+  totalValueEGP: number;
+  otifPercent: number;
 }
 
 export function getCurrentYearMonth(): string {
@@ -472,4 +483,78 @@ export function reconcileIncomingOrders(
       closedOrders,
     },
   };
+}
+
+function formatShortMonthLabelArabic(yearMonth: string): string {
+  const match = yearMonth.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return yearMonth;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, 1);
+  try {
+    return new Intl.DateTimeFormat('ar-EG', {
+      month: 'short',
+      year: '2-digit',
+    }).format(date);
+  } catch {
+    return yearMonth;
+  }
+}
+
+/**
+ * Computes Month-over-Month trend points for the last N months present in the user's POs.
+ * Returned chronologically (oldest -> newest) for clean chart progression.
+ */
+export function calculateMonthlyTrends(
+  orders: PurchaseOrder[],
+  maxMonths: number = 6
+): MonthlyTrendPoint[] {
+  const monthBuckets = new Map<string, PurchaseOrder[]>();
+
+  for (const order of orders) {
+    const d = getEffectiveDocumentDate(order);
+    if (!d || !/^\d{4}-\d{2}/.test(d)) continue;
+    const ym = d.slice(0, 7);
+    const list = monthBuckets.get(ym) ?? [];
+    list.push(order);
+    monthBuckets.set(ym, list);
+  }
+
+  const lastMonths = Array.from(monthBuckets.keys())
+    .sort((a, b) => b.localeCompare(a))
+    .slice(0, maxMonths)
+    .reverse();
+
+  return lastMonths.map((yearMonth) => {
+    const bucket = monthBuckets.get(yearMonth) ?? [];
+    const kpis = calculateMonthlyKPIs(bucket);
+
+    // Monthly OTIF%: evaluated over closed, rejected, or past-due PO lines
+    const evaluated = bucket.filter((o) => {
+      const diff = getDaysDifferenceFromToday(o.deliveryDate);
+      return (
+        o.status === 'مقبول / مكتمل' ||
+        o.status === 'مرفوض' ||
+        (diff !== null && diff < 0)
+      );
+    });
+
+    let otifPercent = 100;
+    if (evaluated.length > 0) {
+      const compliant = evaluated.filter(
+        (o) => o.status === 'مقبول / مكتمل' && isOrderDeliveredInFull(o)
+      ).length;
+      otifPercent = Math.round((compliant / evaluated.length) * 100);
+    } else if (bucket.length === 0) {
+      otifPercent = 0;
+    }
+
+    return {
+      yearMonth,
+      label: formatMonthLabelArabic(yearMonth),
+      shortLabel: formatShortMonthLabelArabic(yearMonth),
+      uniquePOCount: kpis.uniquePOCount,
+      totalLines: kpis.totalLines,
+      totalValueEGP: Math.round(kpis.totalValueEGP),
+      otifPercent,
+    };
+  });
 }

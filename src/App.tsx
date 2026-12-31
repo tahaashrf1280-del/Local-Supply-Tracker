@@ -21,18 +21,22 @@ import { createSampleOrders } from './data/sampleOrders';
 import {
   calculateDashboardKPIs,
   calculateVendorKPIs,
+  getDaysDifferenceFromToday,
   isOrderDueSoon,
   isOrderOverdue,
 } from './utils/supplyMetrics';
 import {
   calculateMonthlyKPIs,
+  calculateMonthlyTrends,
   formatMonthLabelArabic,
   getCurrentYearMonth,
   getEffectiveDocumentDate,
+  getEffectiveNetValue,
   getOrdersForMonth,
   groupMonthlyOrdersByVendor,
   reconcileIncomingOrders,
 } from './utils/monthlyReport';
+import { calculatePriceVariances } from './utils/priceVariance';
 import {
   downloadSampleExcelTemplate,
   downloadVendorTemplateExcel,
@@ -80,6 +84,8 @@ import { ImportPreviewModal } from './components/ImportPreviewModal';
 import { ImportSummaryModal } from './components/ImportSummaryModal';
 import { ResetDataModal } from './components/ResetDataModal';
 import { ClearOrdersModal } from './components/ClearOrdersModal';
+import { BackupRestoreModal } from './components/BackupRestoreModal';
+import { MorningBriefingBanner } from './components/MorningBriefingBanner';
 import { ProcurementChatWidget } from './components/ProcurementChatWidget';
 
 interface ToastState {
@@ -106,6 +112,11 @@ export default function App() {
   const [openOnly, setOpenOnly] = useState(false);
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [dueSoonOnly, setDueSoonOnly] = useState(false);
+  const [priceIncreaseOnly, setPriceIncreaseOnly] = useState(false);
+  const [prioritySort, setPrioritySort] = useState(false);
+
+  // Morning Briefing dismissal (per calendar day in localStorage)
+  const [briefingDismissed, setBriefingDismissed] = useState(false);
 
   // Monthly Report state
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getCurrentYearMonth());
@@ -125,6 +136,7 @@ export default function App() {
   const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isClearOrdersModalOpen, setIsClearOrdersModalOpen] = useState(false);
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<PurchaseOrder | null>(null);
 
   // Toast feedback
@@ -162,6 +174,7 @@ export default function App() {
         setIsOrderModalOpen(false);
         setIsResetModalOpen(false);
         setIsClearOrdersModalOpen(false);
+        setIsBackupModalOpen(false);
         setIsMobileMenuOpen(false);
         setIsPresentationMode(false);
       }
@@ -190,6 +203,30 @@ export default function App() {
 
   // Isolated real-time Firestore subscription per authenticated user
   const uid = user?.uid ?? null;
+
+  // Read Morning Briefing daily dismissal flag per user
+  const briefingStorageKey = useMemo(() => {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    return `local_supply_briefing_dismissed_${uid ?? 'anon'}_${todayKey}`;
+  }, [uid]);
+
+  useEffect(() => {
+    try {
+      setBriefingDismissed(window.localStorage.getItem(briefingStorageKey) === '1');
+    } catch {
+      setBriefingDismissed(false);
+    }
+  }, [briefingStorageKey]);
+
+  const handleDismissBriefing = () => {
+    setBriefingDismissed(true);
+    try {
+      window.localStorage.setItem(briefingStorageKey, '1');
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
   useEffect(() => {
     if (!authReady || !uid) return;
     setOrdersLoading(true);
@@ -222,6 +259,8 @@ export default function App() {
   // Derived metrics
   const kpis = useMemo(() => calculateDashboardKPIs(orders), [orders]);
   const vendorKPIs = useMemo(() => calculateVendorKPIs(orders), [orders]);
+  const priceVariances = useMemo(() => calculatePriceVariances(orders, 5), [orders]);
+  const monthlyTrends = useMemo(() => calculateMonthlyTrends(orders, 6), [orders]);
   const availableLines = useMemo(() => {
     const set = new Set<string>(PRODUCTION_LINE_OPTIONS);
     orders.forEach((o) => {
@@ -232,7 +271,7 @@ export default function App() {
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return orders.filter((order) => {
+    const list = orders.filter((order) => {
       if (vendorFilter && order.vendorName !== vendorFilter) {
         return false;
       }
@@ -251,6 +290,9 @@ export default function App() {
       if (dueSoonOnly && !isOrderDueSoon(order)) {
         return false;
       }
+      if (priceIncreaseOnly && !priceVariances.has(order.id)) {
+        return false;
+      }
       if (q) {
         const haystack = [
           order.poNumber,
@@ -266,6 +308,19 @@ export default function App() {
       }
       return true;
     });
+
+    if (prioritySort) {
+      return [...list].sort((a, b) => {
+        const diffA = getDaysDifferenceFromToday(a.deliveryDate) ?? 99999;
+        const diffB = getDaysDifferenceFromToday(b.deliveryDate) ?? 99999;
+        if (diffA !== diffB) return diffA - diffB; // Most overdue first (most negative)
+        const valA = getEffectiveNetValue(a) ?? 0;
+        const valB = getEffectiveNetValue(b) ?? 0;
+        return valB - valA; // Highest value next
+      });
+    }
+
+    return list;
   }, [
     orders,
     searchQuery,
@@ -275,6 +330,9 @@ export default function App() {
     openOnly,
     overdueOnly,
     dueSoonOnly,
+    priceIncreaseOnly,
+    priceVariances,
+    prioritySort,
   ]);
 
   // Monthly Report derived data
@@ -335,6 +393,26 @@ export default function App() {
     setOpenOnly(false);
     setOverdueOnly(false);
     setDueSoonOnly(false);
+    setPriceIncreaseOnly(false);
+    setPrioritySort(false);
+  };
+
+  const handleStartBriefingFollowUp = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    setLineFilter('all');
+    setVendorFilter('');
+    setOpenOnly(false);
+    setDueSoonOnly(false);
+    setPriceIncreaseOnly(false);
+    setOverdueOnly(true);
+    setPrioritySort(true);
+    window.setTimeout(() => {
+      const target = document.getElementById('tracking-table-section');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
   };
 
   const handleQuickFilter = (
@@ -606,6 +684,42 @@ export default function App() {
     }
   };
 
+  const handleRestoreBackup = async (
+    restoredOrders: PurchaseOrder[],
+    restoredVendors: VendorContact[]
+  ) => {
+    if (!uid) return;
+    try {
+      if (restoredOrders.length > 0) {
+        await batchUpsertUserOrders(uid, restoredOrders);
+        setOrders((prev) => {
+          const map = new Map<string, PurchaseOrder>();
+          prev.forEach((o) => map.set(o.id, o));
+          restoredOrders.forEach((o) => map.set(o.id, o));
+          return Array.from(map.values()).sort((a, b) =>
+            (b.updatedAt || '').localeCompare(a.updatedAt || '')
+          );
+        });
+      }
+      if (restoredVendors.length > 0) {
+        await batchUpsertUserVendors(uid, restoredVendors);
+        setVendors((prev) => {
+          const map = new Map<string, VendorContact>();
+          prev.forEach((v) => map.set(v.id, v));
+          restoredVendors.forEach((v) => map.set(v.id, v));
+          return Array.from(map.values()).sort((a, b) =>
+            a.vendorName.localeCompare(b.vendorName, 'ar')
+          );
+        });
+      }
+      showToast(
+        `تمت استعادة ${restoredOrders.length.toLocaleString('en-US')} أمر شراء و ${restoredVendors.length.toLocaleString('en-US')} مورد بنجاح.`
+      );
+    } catch (error) {
+      showToast(getArabicFirestoreErrorMessage(error), 'error');
+    }
+  };
+
   const handleInspectVendorOrders = (vendorName: string) => {
     handleResetFilters();
     setVendorFilter(vendorName);
@@ -660,12 +774,22 @@ export default function App() {
     if (overdueOnly) parts.push('المتأخرة فقط');
     if (openOnly) parts.push('الأوامر المفتوحة فقط');
     if (dueSoonOnly) parts.push('مستحق خلال 48 ساعة');
+    if (priceIncreaseOnly) parts.push('زيادة سعر ≥ 5%');
     if (statusFilter !== 'all') parts.push(`الحالة: ${statusFilter}`);
     if (lineFilter !== 'all') parts.push(`خط/مصنع: ${lineFilter}`);
     if (vendorFilter) parts.push(`المورد: ${vendorFilter}`);
     if (searchQuery.trim()) parts.push(`بحث: "${searchQuery.trim()}"`);
     return parts.length > 0 ? parts.join(' · ') : 'جميع الأوامر';
-  }, [overdueOnly, openOnly, dueSoonOnly, statusFilter, lineFilter, vendorFilter, searchQuery]);
+  }, [
+    overdueOnly,
+    openOnly,
+    dueSoonOnly,
+    priceIncreaseOnly,
+    statusFilter,
+    lineFilter,
+    vendorFilter,
+    searchQuery,
+  ]);
 
   const todayFormatted = useMemo(() => {
     try {
@@ -724,6 +848,7 @@ export default function App() {
             onSignOut={handleSignOut}
             overdueCount={kpis.overdueCount}
             ordersCount={orders.length}
+            onOpenBackupModal={() => setIsBackupModalOpen(true)}
             onOpenClearOrdersModal={() => setIsClearOrdersModalOpen(true)}
             isMobileOpen={isMobileMenuOpen}
             onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -748,6 +873,19 @@ export default function App() {
                 : 'mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-7'
             }
           >
+            {/* Daily Morning Briefing Banner (Tracking Tab only, dismissible per day) */}
+            {!isInPresentation &&
+              activeTab === 'tracking' &&
+              !ordersLoading &&
+              orders.length > 0 &&
+              !briefingDismissed && (
+                <MorningBriefingBanner
+                  orders={orders}
+                  onStartFollowUp={handleStartBriefingFollowUp}
+                  onDismiss={handleDismissBriefing}
+                />
+              )}
+
             {/* Top Dashboard KPI Cards */}
             {!isInPresentation && activeTab !== 'directory' && activeTab !== 'monthly' && (
               <KpiStrip
@@ -797,6 +935,11 @@ export default function App() {
               }}
               dueSoonOnly={dueSoonOnly}
               onDueSoonOnlyChange={setDueSoonOnly}
+              priceIncreaseOnly={priceIncreaseOnly}
+              onPriceIncreaseOnlyChange={setPriceIncreaseOnly}
+              priceVariances={priceVariances}
+              prioritySortActive={prioritySort}
+              onClearPrioritySort={() => setPrioritySort(false)}
               onResetFilters={handleResetFilters}
               onInlineStatusChange={handleInlineStatusChange}
               onEditOrder={(order) => {
@@ -857,6 +1000,7 @@ export default function App() {
               kpis={monthlyKPIs}
               vendorSummaries={monthlyVendorSummaries}
               availableMonths={availableMonths}
+              monthlyTrends={monthlyTrends}
               onExportExcel={() => {
                 exportMonthlyReportToExcel(
                   selectedMonth,
@@ -958,6 +1102,16 @@ export default function App() {
         orders={orders}
         onClose={() => setIsClearOrdersModalOpen(false)}
         onConfirmClear={handleClearAllOrdersWithNotice}
+      />
+
+      <BackupRestoreModal
+        isOpen={isBackupModalOpen}
+        orders={orders}
+        vendors={vendors}
+        userEmail={user.email ?? ''}
+        onClose={() => setIsBackupModalOpen(false)}
+        onRestoreBackup={handleRestoreBackup}
+        onDownloadSuccess={(msg) => showToast(msg, 'success')}
       />
 
       {/* Delete Confirmation Modal */}

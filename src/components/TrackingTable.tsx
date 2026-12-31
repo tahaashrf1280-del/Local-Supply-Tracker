@@ -15,6 +15,7 @@ import {
   Printer,
   Layers,
   MessageSquareText,
+  TrendingUp,
 } from 'lucide-react';
 import {
   POStatus,
@@ -32,6 +33,7 @@ import {
   isOrderOverdue,
 } from '../utils/supplyMetrics';
 import { parseSapVendor, resolveOrderContact } from '../utils/vendorMatching';
+import { PriceVarianceInfo, formatUnitPrice } from '../utils/priceVariance';
 
 interface TrackingTableProps {
   orders: PurchaseOrder[];
@@ -52,6 +54,11 @@ interface TrackingTableProps {
   onOverdueOnlyChange: (value: boolean) => void;
   dueSoonOnly: boolean;
   onDueSoonOnlyChange: (value: boolean) => void;
+  priceIncreaseOnly: boolean;
+  onPriceIncreaseOnlyChange: (value: boolean) => void;
+  priceVariances: Map<string, PriceVarianceInfo>;
+  prioritySortActive: boolean;
+  onClearPrioritySort: () => void;
   onResetFilters: () => void;
   onInlineStatusChange: (id: string, status: POStatus) => void;
   onEditOrder: (order: PurchaseOrder) => void;
@@ -98,6 +105,11 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
   onOverdueOnlyChange,
   dueSoonOnly,
   onDueSoonOnlyChange,
+  priceIncreaseOnly,
+  onPriceIncreaseOnlyChange,
+  priceVariances,
+  prioritySortActive,
+  onClearPrioritySort,
   onResetFilters,
   onInlineStatusChange,
   onEditOrder,
@@ -113,6 +125,8 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
 }) => {
   const [sentEmailId, setSentEmailId] = useState<string | null>(null);
 
+  const priceIncreaseCount = priceVariances.size;
+
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     statusFilter !== 'all' ||
@@ -120,7 +134,9 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
     vendorFilter !== '' ||
     openOnly ||
     overdueOnly ||
-    dueSoonOnly;
+    dueSoonOnly ||
+    priceIncreaseOnly ||
+    prioritySortActive;
 
   const markEmailSentFeedback = (orderId: string) => {
     setSentEmailId(orderId);
@@ -211,6 +227,33 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
               <span>المتأخرة فقط</span>
             </button>
 
+            {/* Quick Filter Pill: Price Increase Radar */}
+            <button
+              type="button"
+              onClick={() => onPriceIncreaseOnlyChange(!priceIncreaseOnly)}
+              aria-pressed={priceIncreaseOnly}
+              title="عرض أوامر الشراء التي شهدت زيادة سعر بنسبة 5% أو أكثر عن الأمر السابق لنفس الخامة"
+              className={`inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/25 ${
+                priceIncreaseOnly
+                  ? 'border-amber-500 bg-amber-500 text-white shadow-xs hover:bg-amber-600'
+                  : 'border-slate-200/80 bg-slate-50/70 text-slate-700 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800'
+              }`}
+            >
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>زيادة سعر</span>
+              {priceIncreaseCount > 0 && (
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums ${
+                    priceIncreaseOnly
+                      ? 'bg-white/25 text-white'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {priceIncreaseCount}
+                </span>
+              )}
+            </button>
+
             {dueSoonOnly && (
               <button
                 type="button"
@@ -218,6 +261,18 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                 className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100"
               >
                 <span>خلال 48 ساعة</span>
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+
+            {prioritySortActive && (
+              <button
+                type="button"
+                onClick={onClearPrioritySort}
+                title="مرتب حسب الأعلى تأخيراً وقيمة"
+                className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+              >
+                <span>أولوية التأخير</span>
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
@@ -237,8 +292,9 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
 
       {/* Main PO Tracking Table Card */}
       <section
+        id="tracking-table-section"
         aria-label="جدول متابعة أوامر الشراء المحلية"
-        className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm"
+        className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm"
       >
         {/* Clean Table Header */}
         <div className="flex flex-col gap-3 border-b border-slate-200/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -392,6 +448,7 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                   const hasPhone = Boolean(cleanPhoneForWhatsApp(contact.phone));
                   const hasEmail = Boolean(contact.email.trim());
                   const logCount = order.activityLog?.length ?? 0;
+                  const priceVariance = priceVariances.get(order.id);
 
                   const progressBarColor =
                     order.status === 'مرفوض'
@@ -490,6 +547,15 @@ export const TrackingTable: React.FC<TrackingTableProps> = ({
                           >
                             {order.materialCode}
                           </span>
+                          {priceVariance && (
+                            <span
+                              title={`السعر السابق: ${formatUnitPrice(priceVariance.previousUnitPrice)} ${priceVariance.currency} ← السعر الحالي: ${formatUnitPrice(priceVariance.currentUnitPrice)} ${priceVariance.currency} (أمر سابق: ${priceVariance.previousPoNumber})`}
+                              className="inline-flex shrink-0 cursor-help items-center gap-0.5 whitespace-nowrap rounded-md border border-amber-200/90 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-bold leading-none text-amber-800 tabular-nums"
+                            >
+                              <span aria-hidden="true">▲</span>
+                              <span>+{priceVariance.increasePercent}%</span>
+                            </span>
+                          )}
                           {order.notes && (
                             <span
                               className="min-w-0 truncate text-[11px] text-slate-500"
