@@ -8,26 +8,38 @@ import {
   ShieldCheck,
   AlertTriangle,
   Gauge,
+  Maximize2,
+  Minimize2,
+  X,
 } from 'lucide-react';
-import { VendorContact, VendorKPI } from '../types/supply';
+import { PurchaseOrder, VendorContact, VendorKPI } from '../types/supply';
 import { cleanPhoneForWhatsApp } from '../utils/supplyMetrics';
-import { findMatchingVendor } from '../utils/vendorMatching';
+import { findMatchingVendor, parseSapVendor } from '../utils/vendorMatching';
+import { VendorExecutiveCharts } from './VendorExecutiveCharts';
 
 interface VendorKPIsViewProps {
   vendorKPIs: VendorKPI[];
+  orders: PurchaseOrder[];
   directory: VendorContact[];
   onInspectVendorOrders: (vendorName: string) => void;
   onExportPDF: () => void;
   onExportExcel: () => void;
+  isPresentationMode: boolean;
+  onTogglePresentationMode: () => void;
 }
 
 export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
   vendorKPIs,
+  orders,
   directory,
   onInspectVendorOrders,
   onExportPDF,
   onExportExcel,
+  isPresentationMode,
+  onTogglePresentationMode,
 }) => {
+  const [selectedVendorChartFilter, setSelectedVendorChartFilter] = React.useState('');
+
   const totalVendors = vendorKPIs.length;
   const highPerformers = vendorKPIs.filter((v) => v.otifPercent >= 85).length;
   const needsAttention = vendorKPIs.filter(
@@ -38,10 +50,40 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
       ? Math.round(vendorKPIs.reduce((sum, v) => sum + v.otifPercent, 0) / totalVendors)
       : 0;
 
+  const displayedVendors = selectedVendorChartFilter
+    ? vendorKPIs.filter((v) => v.vendorName === selectedVendorChartFilter)
+    : vendorKPIs;
+
+  const kpiNumberCls = isPresentationMode
+    ? 'mt-3 text-4xl font-bold tracking-tight tabular-nums'
+    : 'mt-2.5 text-3xl font-bold tracking-tight tabular-nums';
+
   return (
-    <div className="space-y-5">
+    <div className={isPresentationMode ? 'space-y-6' : 'space-y-5'}>
+      {/* Executive Presentation Mode Top Bar */}
+      {isPresentationMode && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-900 px-6 py-4 text-white shadow-md">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+              تحليل أداء والتزام الموردين (OTIF)
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-300">
+              وضع العرض التنفيذي للإدارة · اضغط Esc في أي وقت للعودة إلى لوحة التحكم
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onTogglePresentationMode}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20"
+          >
+            <Minimize2 className="h-4 w-4" />
+            <span>إنهاء العرض</span>
+          </button>
+        </div>
+      )}
+
       {/* Elevated Vendor Summary Strip */}
-      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${isPresentationMode ? 'gap-4' : 'gap-3.5'}`}>
         <div className="rounded-2xl border border-slate-200/70 border-r-4 border-r-slate-700 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-start justify-between gap-2">
             <div className="text-xs font-semibold text-slate-500">عدد الموردين المسجلين</div>
@@ -49,7 +91,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
               <Users className="h-4.5 w-4.5" />
             </span>
           </div>
-          <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className={`${kpiNumberCls} text-slate-900`}>
             {totalVendors}
           </div>
         </div>
@@ -61,7 +103,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
               <ShieldCheck className="h-4.5 w-4.5" />
             </span>
           </div>
-          <div className="mt-2.5 text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
+          <div className={`${kpiNumberCls} text-emerald-700`}>
             {highPerformers}
           </div>
         </div>
@@ -73,7 +115,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
               <AlertTriangle className="h-4.5 w-4.5" />
             </span>
           </div>
-          <div className="mt-2.5 text-3xl font-bold tracking-tight text-rose-700 tabular-nums">
+          <div className={`${kpiNumberCls} text-rose-700`}>
             {needsAttention}
           </div>
         </div>
@@ -93,11 +135,20 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
               <Gauge className="h-4.5 w-4.5" />
             </span>
           </div>
-          <div className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+          <div className={`${kpiNumberCls} text-slate-900`}>
             {avgOTIF}%
           </div>
         </div>
       </section>
+
+      {/* Interactive Executive Charts (Top 10 Delayed Vendors & Overdue by Plant) */}
+      <VendorExecutiveCharts
+        vendorKPIs={vendorKPIs}
+        orders={orders}
+        selectedVendor={selectedVendorChartFilter}
+        onSelectVendor={setSelectedVendorChartFilter}
+        isPresentationMode={isPresentationMode}
+      />
 
       {/* Vendor Scorecard Table */}
       <section
@@ -106,12 +157,45 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
       >
         <div className="flex flex-col gap-3 border-b border-slate-200/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">تقييم أداء الموردين (OTIF)</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900">تقييم أداء الموردين (OTIF)</h2>
+              {selectedVendorChartFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedVendorChartFilter('')}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                >
+                  <span>عرض المورد: {parseSapVendor(selectedVendorChartFilter).name}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
             <p className="mt-0.5 text-xs text-slate-500">
               يُرتب الجدول تلقائياً لعرض الموردين ذوي التأخيرات أو مشاكل الجودة في الأعلى لسرعة المتابعة.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onTogglePresentationMode}
+              className={`inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                isPresentationMode
+                  ? 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700'
+                  : 'border-indigo-200/80 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+              }`}
+            >
+              {isPresentationMode ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>إنهاء العرض</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>وضع العرض</span>
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={onExportExcel}
@@ -133,9 +217,11 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
           </div>
         </div>
 
-        {vendorKPIs.length === 0 ? (
+        {displayedVendors.length === 0 ? (
           <div className="px-6 py-16 text-center text-sm text-slate-500">
-            لا توجد بيانات موردين متاحة حالياً. قم بإضافة أو استيراد أوامر شراء لعرض التحليل.
+            {selectedVendorChartFilter
+              ? 'لا توجد بيانات مطابقة للمورد المحدد.'
+              : 'لا توجد بيانات موردين متاحة حالياً. قم بإضافة أو استيراد أوامر شراء لعرض التحليل.'}
           </div>
         ) : (
           <div className="table-scroll overflow-x-auto">
@@ -153,7 +239,7 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {vendorKPIs.map((vendor) => {
+                {displayedVendors.map((vendor) => {
                   const qtyRate =
                     vendor.totalOrderedQty > 0
                       ? Math.min(
@@ -192,7 +278,9 @@ export const VendorKPIsView: React.FC<VendorKPIsViewProps> = ({
                       className="odd:bg-white even:bg-slate-50/35 transition-colors hover:bg-slate-50/90"
                     >
                       <td className="px-5 py-3.5 align-middle">
-                        <div className="font-bold text-slate-900">{vendor.vendorName}</div>
+                        <div className="font-bold text-slate-900">
+                          {parseSapVendor(vendor.vendorName).name}
+                        </div>
                         <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
                           {vendor.openPOs} مفتوح
                           <span className="mx-1.5" aria-hidden="true">

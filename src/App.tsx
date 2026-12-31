@@ -96,6 +96,7 @@ export default function App() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('tracking');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isPresentationMode, setIsPresentationMode] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -162,10 +163,30 @@ export default function App() {
         setIsResetModalOpen(false);
         setIsClearOrdersModalOpen(false);
         setIsMobileMenuOpen(false);
+        setIsPresentationMode(false);
       }
     });
     return unsubscribe;
   }, []);
+
+  // Exit executive presentation mode cleanly on Esc key
+  useEffect(() => {
+    if (!isPresentationMode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsPresentationMode(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPresentationMode]);
+
+  // Automatically exit presentation mode if user navigates away from Vendor KPIs tab
+  useEffect(() => {
+    if (activeTab !== 'vendors' && isPresentationMode) {
+      setIsPresentationMode(false);
+    }
+  }, [activeTab, isPresentationMode]);
 
   // Isolated real-time Firestore subscription per authenticated user
   const uid = user?.uid ?? null;
@@ -690,33 +711,45 @@ export default function App() {
       ? 'ملخص أوامر الشراء الصادرة خلال الشهر المحدد حسب تاريخ المستند (Document Date) مع القيمة الإجمالية بالجنيه'
       : 'تقارير SAP S/4HANA · مساحة عمل خاصة ومعزولة · كشف تلقائي للتأخيرات ومؤشرات OTIF';
 
+  const isInPresentation = isPresentationMode && activeTab === 'vendors';
+
   return (
     <>
       <div className="flex min-h-screen bg-[#EEF2F6] text-slate-900 print:hidden">
-        <Sidebar
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          userEmail={user.email ?? ''}
-          onSignOut={handleSignOut}
-          overdueCount={kpis.overdueCount}
-          ordersCount={orders.length}
-          onOpenClearOrdersModal={() => setIsClearOrdersModalOpen(true)}
-          isMobileOpen={isMobileMenuOpen}
-          onCloseMobile={() => setIsMobileMenuOpen(false)}
-        />
+        {!isInPresentation && (
+          <Sidebar
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            userEmail={user.email ?? ''}
+            onSignOut={handleSignOut}
+            overdueCount={kpis.overdueCount}
+            ordersCount={orders.length}
+            onOpenClearOrdersModal={() => setIsClearOrdersModalOpen(true)}
+            isMobileOpen={isMobileMenuOpen}
+            onCloseMobile={() => setIsMobileMenuOpen(false)}
+          />
+        )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar
-            pageTitle={pageTitle}
-            pageSubtitle={pageSubtitle}
-            todayFormatted={todayFormatted}
-            onFileSelected={handleFileSelected}
-            onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
-          />
+          {!isInPresentation && (
+            <TopBar
+              pageTitle={pageTitle}
+              pageSubtitle={pageSubtitle}
+              todayFormatted={todayFormatted}
+              onFileSelected={handleFileSelected}
+              onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+            />
+          )}
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-7">
+          <main
+            className={
+              isInPresentation
+                ? 'w-full min-h-screen flex-1 space-y-6 px-5 py-5 sm:px-8 lg:px-10 lg:py-6'
+                : 'mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-7'
+            }
+          >
             {/* Top Dashboard KPI Cards */}
-            {activeTab !== 'directory' && activeTab !== 'monthly' && (
+            {!isInPresentation && activeTab !== 'directory' && activeTab !== 'monthly' && (
               <KpiStrip
                 kpis={kpis}
                 onQuickFilter={handleQuickFilter}
@@ -794,6 +827,7 @@ export default function App() {
           ) : activeTab === 'vendors' ? (
             <VendorKPIsView
               vendorKPIs={vendorKPIs}
+              orders={orders}
               directory={vendors}
               onInspectVendorOrders={handleInspectVendorOrders}
               onExportPDF={handleExportPDF}
@@ -801,6 +835,8 @@ export default function App() {
                 exportVendorKPIsToExcel(vendorKPIs, vendors);
                 showToast('تم تصدير تقرير تحليل أداء الموردين إلى ملف Excel.');
               }}
+              isPresentationMode={isInPresentation}
+              onTogglePresentationMode={() => setIsPresentationMode((prev) => !prev)}
             />
           ) : activeTab === 'monthly' ? (
             <MonthlyReportView
@@ -851,9 +887,11 @@ export default function App() {
           )}
 
             {/* Quiet minimal footer */}
-            <footer className="border-t border-slate-200/70 pt-4 pb-2 text-center text-xs text-slate-400">
-              متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
-            </footer>
+            {!isInPresentation && (
+              <footer className="border-t border-slate-200/70 pt-4 pb-2 text-center text-xs text-slate-400">
+                متابع التوريدات المحلية · تُحفظ بياناتك بشكل خاص ومزامنة سحابياً لحسابك فقط
+              </footer>
+            )}
           </main>
         </div>
 
@@ -994,14 +1032,16 @@ export default function App() {
       )}
       </div>
 
-      {/* Floating AI Local Procurement Assistant (hidden on print) */}
-      <ProcurementChatWidget
-        orders={orders}
-        vendors={vendors}
-        kpis={kpis}
-        vendorKPIs={vendorKPIs}
-        userKey={uid ?? ''}
-      />
+      {/* Floating AI Local Procurement Assistant (hidden on print & presentation mode) */}
+      {!isInPresentation && (
+        <ProcurementChatWidget
+          orders={orders}
+          vendors={vendors}
+          kpis={kpis}
+          vendorKPIs={vendorKPIs}
+          userKey={uid ?? ''}
+        />
+      )}
 
       {/* Dedicated A4 Landscape Print-to-PDF View */}
       {activeTab === 'monthly' ? (
