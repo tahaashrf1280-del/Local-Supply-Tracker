@@ -549,18 +549,23 @@ export default function App() {
     }
   };
 
-  const handleClearAllOrdersWithNotice = async () => {
+  const handleClearAllOrdersWithNotice = async (targetOrders: PurchaseOrder[]) => {
     if (!uid) return;
+    const targetIds = targetOrders.map((o) => o.id);
+    if (targetIds.length === 0) return;
+
     try {
-      await batchDeleteUserOrders(
-        uid,
-        orders.map((o) => o.id)
-      );
-      setOrders([]);
-      setEditingOrder(null);
-      setIsOrderModalOpen(false);
-      handleResetFilters();
-      showToast('تم مسح جميع أوامر الشراء بنجاح. يمكنك الآن رفع شيت SAP جديد.');
+      await batchDeleteUserOrders(uid, targetIds);
+      const deletedSet = new Set(targetIds);
+      setOrders((prev) => prev.filter((o) => !deletedSet.has(o.id)));
+      if (editingOrder && deletedSet.has(editingOrder.id)) {
+        setEditingOrder(null);
+        setIsOrderModalOpen(false);
+      }
+      if (targetIds.length === orders.length) {
+        handleResetFilters();
+      }
+      showToast(`تم مسح ${targetIds.length.toLocaleString('en-US')} بند بنجاح.`);
     } catch (error) {
       showToast(getArabicFirestoreErrorMessage(error), 'error');
     }
@@ -912,7 +917,7 @@ export default function App() {
 
       <ClearOrdersModal
         isOpen={isClearOrdersModalOpen}
-        ordersCount={orders.length}
+        orders={orders}
         onClose={() => setIsClearOrdersModalOpen(false)}
         onConfirmClear={handleClearAllOrdersWithNotice}
       />
